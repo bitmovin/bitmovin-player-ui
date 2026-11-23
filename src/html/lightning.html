@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Bitmovin Player UI Lightning Demo</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Bitmovin Player -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/bitmovin-player@8/bitmovinplayer.js"></script>
+
+    <!-- Experimental Lightning UI -->
+    <script src="js/bitmovinplayer-ui-lightning.js"></script>
+
+    <style>
+      body {
+        background: #111;
+        color: #eee;
+        font-family: sans-serif;
+      }
+      .player-wrapper {
+        width: 95%;
+        margin: 20px auto;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+      }
+      a {
+        color: #1fabe2;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html">&lt;- Back to playground</a>
+    <div class="player-wrapper">
+      <div id="player"></div>
+    </div>
+    <script type="text/javascript">
+      var conf = {
+        key: '',
+        ui: false,
+        playback: {
+          muted: true,
+          autoplay: true,
+        },
+      };
+
+      var source = {
+        dash: 'https://cdn.bitmovin.com/content/assets/MI201109210084/mpds/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.mpd',
+        hls: 'https://cdn.bitmovin.com/content/assets/MI201109210084/m3u8s/f08e80da-bf1d-4e3d-8899-f0f6155f6efa.m3u8',
+        progressive:
+          'https://cdn.bitmovin.com/content/assets/MI201109210084/MI201109210084_mpeg-4_hd_high_1080p25_10mbits.mp4',
+        poster: 'https://cdn.bitmovin.com/content/assets/art-of-motion_drm/art-of-motion_poster.jpg',
+      };
+
+      var player = new bitmovin.player.Player(document.getElementById('player'), conf);
+      var lightningUi = new bitmovin.playerui.lightning.LightningUIManager(player);
+      player.load(source);
+    </script>
+  </body>
+</html>

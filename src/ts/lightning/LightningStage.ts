@@ -1,0 +1,88 @@
+import { PlayerAPI } from 'bitmovin-player';
+import { INode, ITextNode, INodeProps, ITextNodeProps, RendererMain } from '@lightningjs/renderer';
+import { WebGlRenderer } from '@lightningjs/renderer/webgl';
+import { CanvasTextRenderer } from '@lightningjs/renderer/canvas';
+
+/**
+ * Logical resolution all Lightning components are laid out in. The stage scales it to the player container.
+ */
+export const APP_WIDTH = 1920;
+export const APP_HEIGHT = 1080;
+
+/**
+ * Mounts a transparent Lightning canvas on top of the player's video element and keeps it sized to the player
+ * container.
+ */
+export class LightningStage {
+  private readonly renderer: RendererMain;
+  private readonly wrapper: HTMLDivElement;
+  private readonly resizeObserver: ResizeObserver;
+
+  constructor(player: PlayerAPI) {
+    const container = player.getContainer();
+
+    this.wrapper = document.createElement('div');
+    this.wrapper.className = 'bmpui-lightning-stage';
+    // The overlay must not swallow pointer input meant for the player until the UI handles pointers itself
+    this.wrapper.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;';
+    container.appendChild(this.wrapper);
+
+    const { width, height } = container.getBoundingClientRect();
+    const ratio = Math.max(width, 1) / APP_WIDTH;
+
+    this.renderer = new RendererMain(
+      {
+        appWidth: APP_WIDTH,
+        appHeight: Math.round(Math.max(height, 1) / ratio),
+        deviceLogicalPixelRatio: ratio,
+        devicePhysicalPixelRatio: window.devicePixelRatio || 1,
+        // Fully transparent so the video shows through wherever no node is drawn
+        clearColor: 0x00000000,
+        renderEngine: WebGlRenderer,
+        fontEngines: [CanvasTextRenderer],
+      },
+      this.wrapper,
+    );
+
+    this.resizeObserver = new ResizeObserver(() => this.onResize());
+    this.resizeObserver.observe(container);
+  }
+
+  get root(): INode {
+    return this.renderer.root;
+  }
+
+  /**
+   * Height of the logical app, which follows the player's aspect ratio while the width stays at {@link APP_WIDTH}.
+   */
+  get appHeight(): number {
+    return this.renderer.stage.options.appHeight;
+  }
+
+  createNode(props: Partial<INodeProps>): INode {
+    return this.renderer.createNode(props);
+  }
+
+  createTextNode(props: Partial<ITextNodeProps>): ITextNode {
+    return this.renderer.createTextNode(props);
+  }
+
+  release(): void {
+    this.resizeObserver.disconnect();
+    this.renderer.close();
+    this.wrapper.remove();
+  }
+
+  private onResize(): void {
+    const { width, height } = this.wrapper.parentElement.getBoundingClientRect();
+    if (width === 0 || height === 0) {
+      return;
+    }
+
+    const ratio = width / APP_WIDTH;
+    this.renderer.setOptions({
+      deviceLogicalPixelRatio: ratio,
+      appHeight: Math.round(height / ratio),
+    });
+  }
+}

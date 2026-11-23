@@ -38,6 +38,19 @@ module.exports = (env, { mode }) => {
         },
       },
       demo: './src/scss/demo.scss',
+      // Experimental Lightning UI, kept out of the main bundle
+      [`${outputnames.filename}-lightning`]: {
+        import: './src/ts/lightning/main.ts',
+        filename: './js/[name].js',
+        library: {
+          type: 'umd',
+          name: {
+            amd: '[name]',
+            commonjs: '[name]',
+            root: [...globalNamespaceArray, 'lightning'],
+          },
+        },
+      },
     },
     devtool: 'source-map',
     module: {
@@ -117,6 +130,12 @@ module.exports = (env, { mode }) => {
       new HtmlWebpackPlugin({
         template: './src/html/simple.html',
         filename: './simple.html',
+        inject: false,
+        minify: false,
+      }),
+      new HtmlWebpackPlugin({
+        template: './src/html/lightning.html',
+        filename: './lightning.html',
         inject: false,
         minify: false,
       }),

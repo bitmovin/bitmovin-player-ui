@@ -7,6 +7,12 @@
     "outDir": "dist/js/framework",
     "lib": ["ES2016.Array.Include", "dom", "scripthost"],
     "skipLibCheck": true,
+    // The Lightning renderer only exposes these subpaths via package.json "exports", which node10 resolution ignores
+    "baseUrl": ".",
+    "paths": {
+      "@lightningjs/renderer/webgl": ["node_modules/@lightningjs/renderer/dist/exports/webgl.d.ts"],
+      "@lightningjs/renderer/canvas": ["node_modules/@lightningjs/renderer/dist/exports/canvas.d.ts"]
+    },
     // To be able to import Json Files.
     "resolveJsonModule": true,
     "esModuleInterop": false
