@@ -1,4 +1,4 @@
-import { INode, INodeProps } from '@lightningjs/renderer';
+import { IAnimationController, INode, INodeProps } from '@lightningjs/renderer';
 import { LightningStage } from '../LightningStage';
 import { LightningTheme } from '../theme/LightningTheme';
 import { PlayerViewState } from '../state/PlayerViewState';
@@ -17,6 +17,7 @@ const FADE_DURATION_MS = 200;
 export abstract class LComponent {
   protected readonly context: LComponentContext;
   protected readonly node: INode;
+  private fade: IAnimationController | null = null;
 
   protected constructor(context: LComponentContext, props: Partial<INodeProps>) {
     this.context = context;
@@ -34,15 +35,22 @@ export abstract class LComponent {
   update(_state: Readonly<PlayerViewState>): void {}
 
   show(): void {
-    this.node.animate({ alpha: 1 }, { duration: FADE_DURATION_MS }).start();
+    this.fadeTo(1);
   }
 
   hide(): void {
-    this.node.animate({ alpha: 0 }, { duration: FADE_DURATION_MS }).start();
+    this.fadeTo(0);
   }
 
   release(): void {
+    this.fade?.stop();
     this.node.destroy();
+  }
+
+  private fadeTo(alpha: number): void {
+    // A fade still running in the opposite direction would otherwise keep writing alpha and win
+    this.fade?.stop();
+    this.fade = this.node.animate({ alpha }, { duration: FADE_DURATION_MS, stopMethod: false }).start();
   }
 
   protected get theme(): LightningTheme {
