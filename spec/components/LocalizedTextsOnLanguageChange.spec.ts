@@ -170,12 +170,25 @@ describe('localized texts on a UI language change', () => {
       jest.spyOn(playerMock, 'getMaxTimeShift').mockReturnValue(-20);
       const playbackTimeLabel = track(new PlaybackTimeLabel());
       playbackTimeLabel.configure(playerMock, uiInstanceManagerMock);
-      expect(element(playbackTimeLabel).getAttribute('aria-label')).toBe('Live, jump to live edge');
+      expect(element(playbackTimeLabel).getAttribute('aria-label')).toBe('Live, at live edge');
 
       i18n.setLanguage('fr');
 
       expect(playbackTimeLabel.getText()).toBe('En direct');
-      expect(element(playbackTimeLabel).getAttribute('aria-label')).toBe('En direct, aller au direct');
+      expect(element(playbackTimeLabel).getAttribute('aria-label')).toBe('En direct, sans décalage');
+    });
+
+    it('should render the accessible name of the live indicator behind the live edge in the new language', () => {
+      jest.spyOn(playerMock, 'isLive').mockReturnValue(true);
+      jest.spyOn(playerMock, 'getMaxTimeShift').mockReturnValue(-20);
+      jest.spyOn(playerMock, 'getTimeShift').mockReturnValue(-10);
+      const playbackTimeLabel = track(new PlaybackTimeLabel());
+      playbackTimeLabel.configure(playerMock, uiInstanceManagerMock);
+      expect(element(playbackTimeLabel).getAttribute('aria-label')).toBe('Live, delayed, jump to live edge');
+
+      i18n.setLanguage('fr');
+
+      expect(element(playbackTimeLabel).getAttribute('aria-label')).toBe('En direct, avec décalage, aller au direct');
     });
   });
 

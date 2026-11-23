@@ -95,12 +95,12 @@ test('a runtime localization config names the player, the seek bar and the volum
 
 test('a runtime localization config names the live indicator in the new language', async ({ page }) => {
   const ui = await mountUi(page, { live: true });
-  await expect(page.getByRole('button', { name: 'Live, jump to live edge', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Live, at live edge', exact: true })).toBeVisible();
 
   await ui.setLocalizationConfig({ language: 'fr' });
 
   await expect(
-    page.getByRole('button', { name: 'En direct, aller au direct', exact: true }),
+    page.getByRole('button', { name: 'En direct, sans décalage', exact: true }),
     'the name must match the visible label in the new language',
   ).toHaveText('En direct');
 });
