@@ -17,6 +17,7 @@ export class LightningStage {
   private readonly renderer: RendererMain;
   private readonly wrapper: HTMLDivElement;
   private readonly resizeObserver: ResizeObserver;
+  private readonly resizeListeners: ((width: number, height: number) => void)[] = [];
 
   constructor(player: PlayerAPI) {
     const container = player.getContainer();
@@ -44,7 +45,7 @@ export class LightningStage {
       this.wrapper,
     );
 
-    this.resizeObserver = new ResizeObserver(() => this.onResize());
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
   }
 
@@ -59,6 +60,14 @@ export class LightningStage {
     return this.renderer.stage.options.appHeight;
   }
 
+  /**
+   * Registers a listener for logical app size changes and calls it immediately with the current size.
+   */
+  onResize(listener: (width: number, height: number) => void): void {
+    this.resizeListeners.push(listener);
+    listener(APP_WIDTH, this.appHeight);
+  }
+
   createNode(props: Partial<INodeProps>): INode {
     return this.renderer.createNode(props);
   }
@@ -69,20 +78,20 @@ export class LightningStage {
 
   release(): void {
     this.resizeObserver.disconnect();
+    this.resizeListeners.length = 0;
     this.renderer.close();
     this.wrapper.remove();
   }
 
-  private onResize(): void {
+  private handleResize(): void {
     const { width, height } = this.wrapper.parentElement.getBoundingClientRect();
     if (width === 0 || height === 0) {
       return;
     }
 
     const ratio = width / APP_WIDTH;
-    this.renderer.setOptions({
-      deviceLogicalPixelRatio: ratio,
-      appHeight: Math.round(height / ratio),
-    });
+    const appHeight = Math.round(height / ratio);
+    this.renderer.setOptions({ deviceLogicalPixelRatio: ratio, appHeight });
+    this.resizeListeners.forEach(listener => listener(APP_WIDTH, appHeight));
   }
 }
