@@ -107,6 +107,8 @@ export class SettingsPanelNavigationGroup extends NavigationGroup {
     pageComponents.forEach(component => {
       if (component instanceof InteractiveSettingsPanelItem) {
         componentsToConsider.push(component);
+      } else if (!component.getConfig().isSetting) {
+        componentsToConsider.push(...resolveAllComponents(component).filter(child => isFocusable(child)));
       } else {
         componentsToConsider.push(...resolveAllComponents(component));
       }
