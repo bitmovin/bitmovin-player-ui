@@ -21,6 +21,13 @@ export interface LightningUIConfig {
    * Default: 5000
    */
   autoHideDelayMs?: number;
+  /**
+   * Upper bound for the canvas pixel ratio. Raise it for sharper rendering on high-DPI desktop screens; keep it low
+   * on TVs, where filling a 4K canvas costs frame rate.
+   *
+   * Default: 1
+   */
+  maxPixelRatio?: number;
 }
 
 /**
@@ -38,7 +45,7 @@ export class LightningUIManager {
   private readonly unsubscribe: () => void;
 
   constructor(player: PlayerAPI, config: LightningUIConfig = {}) {
-    this.stage = new LightningStage(player);
+    this.stage = new LightningStage(player, config.maxPixelRatio);
     this.store = new PlayerStore(player);
     const actions = new PlayerActions(player, this.store);
 

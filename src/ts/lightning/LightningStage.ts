@@ -20,7 +20,12 @@ export class LightningStage {
   private readonly resizeObserver: ResizeObserver;
   private readonly resizeListeners: ((width: number, height: number) => void)[] = [];
 
-  constructor(player: PlayerAPI) {
+  /**
+   * @param maxPixelRatio upper bound for the canvas pixel ratio. TVs often report a ratio of 2 for a 4K panel while
+   *   their GPU cannot fill a 4K canvas every frame: a 2022 low-end webOS TV dropped to ~38 fps at ratio 2 and held
+   *   its 50 Hz refresh at ratio 1.
+   */
+  constructor(player: PlayerAPI, maxPixelRatio = 1) {
     const container = player.getContainer();
 
     this.wrapper = document.createElement('div');
@@ -37,7 +42,7 @@ export class LightningStage {
         appWidth: APP_WIDTH,
         appHeight: Math.round(Math.max(height, 1) / ratio),
         deviceLogicalPixelRatio: ratio,
-        devicePhysicalPixelRatio: window.devicePixelRatio || 1,
+        devicePhysicalPixelRatio: Math.min(window.devicePixelRatio || 1, maxPixelRatio),
         // Fully transparent so the video shows through wherever no node is drawn
         clearColor: 0x00000000,
         renderEngine: WebGlRenderer,
