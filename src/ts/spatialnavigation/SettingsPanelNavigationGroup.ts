@@ -1,6 +1,6 @@
 import { NavigationGroup } from './NavigationGroup';
 import { Action, Focusable } from './types';
-import { isComponent } from './TypeGuards';
+import { isComponent, isFocusable } from './TypeGuards';
 import { SettingsPanel, SettingsPanelConfig } from '../components/settings/SettingsPanel';
 import { resolveAllComponents } from './helper/resolveAllComponents';
 import { InteractiveSettingsPanelItem } from '../components/settings/InteractiveSettingsPanelItem';
@@ -93,6 +93,8 @@ export class SettingsPanelNavigationGroup extends NavigationGroup {
     pageComponents.forEach(component => {
       if (component instanceof InteractiveSettingsPanelItem) {
         componentsToConsider.push(component);
+      } else if (!component.getConfig().isSetting) {
+        componentsToConsider.push(...resolveAllComponents(component).filter(child => isFocusable(child)));
       } else {
         componentsToConsider.push(...resolveAllComponents(component));
       }
