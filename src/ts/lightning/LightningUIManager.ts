@@ -2,11 +2,13 @@ import { PlayerAPI } from 'bitmovin-player';
 import { LightningStage } from './LightningStage';
 import { PlayerStore } from './state/PlayerStore';
 import { PlayerActions } from './state/PlayerActions';
+import { CaptionStore } from './state/CaptionStore';
 import { defaultLightningTheme, LightningTheme } from './theme/LightningTheme';
 import { LComponentContext } from './components/LComponent';
 import { LControlBar } from './components/LControlBar';
 import { LBufferingIndicator } from './components/LBufferingIndicator';
 import { LHugePlayButton } from './components/LHugePlayButton';
+import { LCaptionOverlay } from './components/LCaptionOverlay';
 import { FocusManager } from './input/FocusManager';
 import { VisibilityController } from './input/VisibilityController';
 
@@ -37,27 +39,46 @@ export interface LightningUIConfig {
 export class LightningUIManager {
   private readonly stage: LightningStage;
   private readonly store: PlayerStore;
+  private readonly captionStore: CaptionStore;
   private readonly controlBar: LControlBar;
   private readonly hugePlayButton: LHugePlayButton;
   private readonly bufferingIndicator: LBufferingIndicator;
+  private readonly captionOverlay: LCaptionOverlay;
   private readonly visibility: VisibilityController;
   private readonly focusManager: FocusManager;
-  private readonly unsubscribe: () => void;
+  private readonly unsubscribers: (() => void)[];
 
   constructor(player: PlayerAPI, config: LightningUIConfig = {}) {
     this.stage = new LightningStage(player, config.maxPixelRatio);
     this.store = new PlayerStore(player);
+    this.captionStore = new CaptionStore(player);
     const actions = new PlayerActions(player, this.store);
 
     const context: LComponentContext = {
       stage: this.stage,
       theme: { ...defaultLightningTheme, ...config.theme },
     };
+    // Creation order is paint order: captions above the center indicators, the control bar on top
     this.hugePlayButton = new LHugePlayButton(context, this.stage.root);
     this.bufferingIndicator = new LBufferingIndicator(context, this.stage.root);
+    this.captionOverlay = new LCaptionOverlay(context, this.stage.root);
     this.controlBar = new LControlBar(context, this.stage.root, actions);
 
-    this.visibility = new VisibilityController(this.controlBar, config.autoHideDelayMs ?? 5000);
+    const controlBar = this.controlBar;
+    const captionOverlay = this.captionOverlay;
+    this.visibility = new VisibilityController(
+      {
+        show: () => {
+          controlBar.show();
+          captionOverlay.setControlsVisible(true);
+        },
+        hide: () => {
+          controlBar.hide();
+          captionOverlay.setControlsVisible(false);
+        },
+      },
+      config.autoHideDelayMs ?? 5000,
+    );
     this.focusManager = new FocusManager(this.controlBar.focusRows, this.controlBar.playPauseButton);
     this.focusManager.addInterceptor(this.visibility.handleInput);
 
@@ -65,24 +86,30 @@ export class LightningUIManager {
       this.controlBar.layout(width, height);
       this.hugePlayButton.layout(width, height);
       this.bufferingIndicator.layout(width, height);
+      this.captionOverlay.layout(width, height);
     });
 
-    this.unsubscribe = this.store.subscribe(state => {
-      this.controlBar.update(state);
-      this.hugePlayButton.update(state);
-      this.bufferingIndicator.update(state);
-      this.visibility.update(state);
-    });
+    this.unsubscribers = [
+      this.store.subscribe(state => {
+        this.controlBar.update(state);
+        this.hugePlayButton.update(state);
+        this.bufferingIndicator.update(state);
+        this.visibility.update(state);
+      }),
+      this.captionStore.subscribe(cues => this.captionOverlay.setCues(cues)),
+    ];
   }
 
   release(): void {
-    this.unsubscribe();
+    this.unsubscribers.forEach(unsubscribe => unsubscribe());
     this.focusManager.release();
     this.visibility.release();
     this.store.release();
+    this.captionStore.release();
     this.controlBar.release();
     this.hugePlayButton.release();
     this.bufferingIndicator.release();
+    this.captionOverlay.release();
     this.stage.release();
   }
 }

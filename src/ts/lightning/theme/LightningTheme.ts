@@ -19,6 +19,10 @@ export interface LightningTheme {
   colorGradientStart: number;
   colorGradientEnd: number;
   fontFamily: string;
+  /** Monospace stack of the skin's CEA-608 caption formatting. */
+  fontFamilyCaptions: string;
+  /** Background behind subtitle and caption text (`$color-background-text`). */
+  colorCaptionBackground: number;
   /** `$font-size` (18px). */
   fontSize: number;
   /** Control bar padding (1em). */
@@ -57,6 +61,8 @@ export const defaultLightningTheme: LightningTheme = {
   colorGradientStart: 0x00000000,
   colorGradientEnd: 0x000000b3,
   fontFamily: 'sans-serif',
+  fontFamilyCaptions: "'Courier New', Courier, 'Nimbus Mono L', 'Cutive Mono', monospace",
+  colorCaptionBackground: 0x141414cc,
   fontSize: 36,
   padding: 36,
   controlBarHeight: 198,
