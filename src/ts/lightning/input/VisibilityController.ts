@@ -17,6 +17,7 @@ export class VisibilityController {
   private readonly hideTimeout: Timeout;
   private visible = true;
   private playing = false;
+  private held = false;
 
   constructor(target: Hideable, autoHideDelayMs: number) {
     this.target = target;
@@ -46,6 +47,19 @@ export class VisibilityController {
     return false;
   };
 
+  /**
+   * Keeps the controls visible, e.g. while a panel is open, and resumes auto-hiding when released.
+   */
+  setHeld(held: boolean): void {
+    this.held = held;
+    if (held) {
+      this.hideTimeout.clear();
+      this.setVisible(true);
+    } else {
+      this.scheduleHide();
+    }
+  }
+
   update(state: Readonly<PlayerViewState>): void {
     const playing = state.playback === 'playing';
     if (playing === this.playing) {
@@ -66,7 +80,7 @@ export class VisibilityController {
   }
 
   private scheduleHide(): void {
-    if (this.playing) {
+    if (this.playing && !this.held) {
       this.hideTimeout.start();
     }
   }

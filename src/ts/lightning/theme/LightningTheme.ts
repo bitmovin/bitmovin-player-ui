@@ -23,6 +23,10 @@ export interface LightningTheme {
   fontFamilyCaptions: string;
   /** Background behind subtitle and caption text (`$color-background-text`). */
   colorCaptionBackground: number;
+  /** Settings panel background (`$color-background-menu` at 85% opacity). */
+  colorPanelBackground: number;
+  /** Section title rows in the settings panel (`$color-background-menu-title-overlay`). */
+  colorPanelTitleBackground: number;
   /** `$font-size` (18px). */
   fontSize: number;
   /** Control bar padding (1em). */
@@ -40,8 +44,6 @@ export interface LightningTheme {
   seekBarMarkerSize: number;
   /** Space between the time labels and the seek bar. */
   seekBarGap: number;
-  /** Horizontal margin of the time labels towards the bar edges (0.5em). */
-  labelMargin: number;
   /** Space between the seek bar row and the button row (0.5em). */
   rowGap: number;
   /** Huge playback toggle box (8em) and its icon (`$icon-size-large`). */
@@ -63,6 +65,8 @@ export const defaultLightningTheme: LightningTheme = {
   fontFamily: 'sans-serif',
   fontFamilyCaptions: "'Courier New', Courier, 'Nimbus Mono L', 'Cutive Mono', monospace",
   colorCaptionBackground: 0x141414cc,
+  colorPanelBackground: 0x2e2e2ed9,
+  colorPanelTitleBackground: 0x00000040,
   fontSize: 36,
   padding: 36,
   controlBarHeight: 198,
@@ -72,7 +76,6 @@ export const defaultLightningTheme: LightningTheme = {
   seekBarHeight: 12,
   seekBarMarkerSize: 36,
   seekBarGap: 36,
-  labelMargin: 18,
   rowGap: 18,
   hugePlayButtonSize: 288,
   hugePlayIconSize: 144,

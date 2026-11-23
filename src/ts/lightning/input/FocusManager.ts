@@ -8,34 +8,58 @@ import { LFocusable } from './LFocusable';
  */
 export type KeyInterceptor = (input: Direction | Action) => boolean;
 
+interface FocusScope {
+  rows: LFocusable[][];
+  row: number;
+  column: number;
+}
+
 /**
  * Moves focus through rows of focusable components: Up/Down switch rows, Left/Right move within a row unless the
- * focused component consumes the direction itself (like a seek bar does).
+ * focused component consumes the direction itself (like a seek bar does). Panels push their own scope so focus stays
+ * inside them until they pop it again, which restores the previous focus.
  */
 export class FocusManager {
   private readonly keyMap: KeyMap;
-  private readonly rows: LFocusable[][];
+  private readonly scopes: FocusScope[] = [];
   private readonly interceptors: KeyInterceptor[] = [];
-  private row = 0;
-  private column = 0;
   // Like the skin's FocusVisibilityTracker, focus is only shown once the user navigates with keys
   private focusVisible = false;
 
   constructor(rows: LFocusable[][], initial?: LFocusable) {
     this.keyMap = getKeyMapForPlatform();
-    this.rows = rows.filter(row => row.length > 0);
-
-    const initialRow = initial ? this.rows.findIndex(row => row.indexOf(initial) > -1) : -1;
-    if (initialRow > -1) {
-      this.row = initialRow;
-      this.column = this.rows[initialRow].indexOf(initial);
-    }
+    this.scopes.push(createScope(rows, initial));
 
     document.addEventListener('keydown', this.onKeyDown, true);
   }
 
   get focused(): LFocusable | undefined {
-    return this.rows[this.row]?.[this.column];
+    const scope = this.scope;
+    return scope.rows[scope.row]?.[scope.column];
+  }
+
+  /**
+   * Moves focus into a nested scope such as a panel. Focus is shown right away, because panels open from key input.
+   */
+  pushScope(rows: LFocusable[][], initial?: LFocusable): void {
+    this.blurFocused();
+    this.scopes.push(createScope(rows, initial));
+    this.focusVisible = true;
+    this.focused?.onFocus();
+  }
+
+  /**
+   * Leaves the innermost nested scope and returns focus to where it was before. The root scope is never popped.
+   */
+  popScope(): void {
+    if (this.scopes.length < 2) {
+      return;
+    }
+    this.blurFocused();
+    this.scopes.pop();
+    if (this.focusVisible) {
+      this.focused?.onFocus();
+    }
   }
 
   /**
@@ -61,6 +85,10 @@ export class FocusManager {
       this.focused?.onFocus();
     }
 
+    // Back closes an open panel before it reaches interceptors, which would otherwise hide the controls
+    if (input === Action.BACK && this.focused?.handleBack?.()) {
+      return true;
+    }
     if (this.interceptors.some(interceptor => interceptor(input))) {
       return true;
     }
@@ -86,41 +114,62 @@ export class FocusManager {
     return this.moveFocus(input);
   }
 
+  private get scope(): FocusScope {
+    return this.scopes[this.scopes.length - 1];
+  }
+
   private moveFocus(direction: Direction): boolean {
-    let row = this.row;
-    let column = this.column;
-
-    switch (direction) {
-      case Direction.UP:
-        row--;
-        break;
-      case Direction.DOWN:
-        row++;
-        break;
-      case Direction.LEFT:
-        column--;
-        break;
-      case Direction.RIGHT:
-        column++;
-        break;
-    }
-
-    if (row < 0 || row >= this.rows.length) {
-      return false;
-    }
-    if (row !== this.row) {
-      // Keep the column when possible so moving up and down again returns to the same component
-      column = Math.min(column, this.rows[row].length - 1);
-    }
-    if (column < 0 || column >= this.rows[row].length) {
+    const scope = this.scope;
+    const target =
+      direction === Direction.UP || direction === Direction.DOWN
+        ? this.findInRows(scope, direction === Direction.UP ? -1 : 1)
+        : this.findInRow(scope, scope.row, scope.column, direction === Direction.LEFT ? -1 : 1);
+    if (!target) {
       return false;
     }
 
-    this.focused?.onBlur();
-    this.row = row;
-    this.column = column;
+    this.blurFocused();
+    scope.row = target.row;
+    scope.column = target.column;
     this.focused?.onFocus();
     return true;
+  }
+
+  /**
+   * Next focusable component in the row, skipping hidden ones.
+   */
+  private findInRow(scope: FocusScope, row: number, from: number, step: -1 | 1): { row: number; column: number } {
+    for (let column = from + step; column >= 0 && column < scope.rows[row].length; column += step) {
+      if (isFocusable(scope.rows[row][column])) {
+        return { row, column };
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * Focusable component in the next row with one, closest to the current column so moving up and down again returns
+   * to the same component.
+   */
+  private findInRows(scope: FocusScope, step: -1 | 1): { row: number; column: number } {
+    for (let row = scope.row + step; row >= 0 && row < scope.rows.length; row += step) {
+      const items = scope.rows[row];
+      const preferred = Math.min(scope.column, items.length - 1);
+      if (isFocusable(items[preferred])) {
+        return { row, column: preferred };
+      }
+      const nearest = this.findInRow(scope, row, preferred, -1) ?? this.findInRow(scope, row, preferred, 1);
+      if (nearest) {
+        return nearest;
+      }
+    }
+    return undefined;
+  }
+
+  private blurFocused(): void {
+    if (this.focusVisible) {
+      this.focused?.onBlur();
+    }
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -133,4 +182,16 @@ export class FocusManager {
       event.stopPropagation();
     }
   };
+}
+
+function createScope(rows: LFocusable[][], initial?: LFocusable): FocusScope {
+  const nonEmptyRows = rows.filter(row => row.length > 0);
+  const row = initial ? nonEmptyRows.findIndex(items => items.indexOf(initial) > -1) : -1;
+  return row > -1
+    ? { rows: nonEmptyRows, row, column: nonEmptyRows[row].indexOf(initial) }
+    : { rows: nonEmptyRows, row: 0, column: 0 };
+}
+
+function isFocusable(item: LFocusable | undefined): boolean {
+  return item != null && (item.isFocusable?.() ?? true);
 }

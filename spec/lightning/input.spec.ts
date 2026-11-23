@@ -137,6 +137,50 @@ describe('FocusManager', () => {
     expect(seekBar.focused).toBe(true);
   });
 
+  it('skips components that are not focusable', () => {
+    const play = focusable();
+    const hidden = focusable();
+    const settings = focusable();
+    hidden.isFocusable = () => false;
+    manager = new FocusManager([[play, hidden, settings]], play);
+    manager.handleInput(Direction.RIGHT);
+
+    manager.handleInput(Direction.RIGHT);
+
+    expect(settings.focused).toBe(true);
+    expect(hidden.onFocus).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus inside a pushed scope and restores it when the scope is popped', () => {
+    const settings = focusable();
+    const panelFirst = focusable();
+    const panelSecond = focusable();
+    manager = new FocusManager([[settings]], settings);
+    manager.handleInput(Direction.RIGHT);
+
+    manager.pushScope([[panelFirst], [panelSecond]], panelSecond);
+    expect(panelSecond.focused).toBe(true);
+    expect(settings.focused).toBe(false);
+    expect(manager.handleInput(Direction.DOWN)).toBe(false);
+
+    manager.popScope();
+    expect(settings.focused).toBe(true);
+    expect(panelSecond.focused).toBe(false);
+  });
+
+  it('lets the focused component handle Back before interceptors', () => {
+    const panelItem = focusable();
+    panelItem.handleBack = jest.fn(() => true);
+    const interceptor = jest.fn(() => true);
+    manager = new FocusManager([[panelItem]]);
+    manager.handleInput(Direction.RIGHT);
+    manager.addInterceptor(interceptor);
+
+    expect(manager.handleInput(Action.BACK)).toBe(true);
+    expect(panelItem.handleBack).toHaveBeenCalled();
+    expect(interceptor).not.toHaveBeenCalled();
+  });
+
   it('forwards Select to the focused component', () => {
     const play = focusable();
     manager = new FocusManager([[play]]);
@@ -209,6 +253,17 @@ describe('VisibilityController', () => {
     jest.advanceTimersByTime(4000);
 
     expect(target.hide).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-hide while held, and resumes after release', () => {
+    visibility.update(vodState());
+    visibility.setHeld(true);
+    jest.advanceTimersByTime(10000);
+    expect(target.hide).not.toHaveBeenCalled();
+
+    visibility.setHeld(false);
+    jest.advanceTimersByTime(5000);
+    expect(target.hide).toHaveBeenCalledTimes(1);
   });
 
   it('hides on Back while playing and passes Back through when hidden', () => {

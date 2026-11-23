@@ -4,12 +4,23 @@ import { PlayerStore } from '../../src/ts/lightning/state/PlayerStore';
 import { PlayerActions } from '../../src/ts/lightning/state/PlayerActions';
 import { getPlaybackFraction, PlayerViewState } from '../../src/ts/lightning/state/PlayerViewState';
 
+/**
+ * The shared player mock has no subtitle API or ViewMode.Inline; the Lightning store reads both on every refresh.
+ */
+function getLightningPlayerMock(): TestingPlayerAPI {
+  const player = MockHelper.getPlayerMock();
+  (player as any).subtitles = { list: jest.fn((): unknown[] => []), enable: jest.fn(), disable: jest.fn() };
+  (player as any).exports.ViewMode.Inline = 'inline';
+  (player as any).setViewMode = jest.fn();
+  return player;
+}
+
 describe('PlayerStore', () => {
   let player: TestingPlayerAPI;
   let store: PlayerStore;
 
   beforeEach(() => {
-    player = MockHelper.getPlayerMock();
+    player = getLightningPlayerMock();
   });
 
   afterEach(() => {
@@ -104,6 +115,76 @@ describe('PlayerStore', () => {
     expect(store.getState().duration).toBe(300);
   });
 
+  it('lists subtitle and audio tracks with the active ones selected', () => {
+    loadVod();
+    (player.subtitles.list as jest.Mock).mockReturnValue([
+      { id: 'en', label: 'English', lang: 'en', enabled: false },
+      { id: 'CC1', label: '', lang: 'en', enabled: true },
+    ]);
+    (player.getAvailableAudio as jest.Mock).mockReturnValue([
+      { id: 'a1', label: 'English', lang: 'en' },
+      { id: 'a2', label: 'Deutsch', lang: 'de' },
+    ]);
+    (player.getAudio as jest.Mock).mockReturnValue({ id: 'a2' });
+    store = new PlayerStore(player);
+
+    expect(store.getState().subtitles).toEqual([
+      { id: 'en', label: 'English', selected: false },
+      { id: 'CC1', label: 'en', selected: true },
+    ]);
+    expect(store.getState().audioTracks.map(track => track.selected)).toEqual([false, true]);
+  });
+
+  it('notifies when the track selection changes but not for an identical rebuilt list', () => {
+    loadVod();
+    (player.subtitles.list as jest.Mock).mockReturnValue([{ id: 'en', label: 'English', enabled: false }]);
+    store = new PlayerStore(player);
+    const listener = jest.fn();
+    store.subscribe(listener);
+
+    fire(PlayerEvent.TimeChanged);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    (player.subtitles.list as jest.Mock).mockReturnValue([{ id: 'en', label: 'English', enabled: true }]);
+    fire(PlayerEvent.SubtitleEnabled);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('tracks mute and fullscreen even without a source', () => {
+    (player.isMuted as jest.Mock).mockReturnValue(true);
+    (player.getViewMode as jest.Mock).mockReturnValue('fullscreen');
+    (player.isViewModeAvailable as jest.Mock).mockReturnValue(true);
+    store = new PlayerStore(player);
+
+    expect(store.getState()).toMatchObject({
+      playback: 'idle',
+      muted: true,
+      fullscreen: true,
+      fullscreenAvailable: true,
+    });
+  });
+
+  it('looks up VOD thumbnails at the seekable-range time of a seek bar position', () => {
+    loadVod({ duration: 200 });
+    (player.getSeekableRange as jest.Mock).mockReturnValue({ start: 10, end: 210 });
+    (player.getThumbnail as jest.Mock).mockReturnValue({ url: 'sprite.jpg' });
+    store = new PlayerStore(player);
+
+    expect(store.getThumbnailAt(0.25)).toEqual({ url: 'sprite.jpg' });
+    expect(player.getThumbnail).toHaveBeenCalledWith(60);
+  });
+
+  it('looks up live thumbnails by wall-clock time', () => {
+    loadLive({ timeShift: -10, maxTimeShift: -60 });
+    (player.getCurrentTime as jest.Mock).mockReturnValue(1000);
+    store = new PlayerStore(player);
+
+    store.getThumbnailAt(0.5);
+
+    // Live edge at 1010, half way back through a 60 s window
+    expect(player.getThumbnail).toHaveBeenCalledWith(980);
+  });
+
   it('stops notifying after release', () => {
     loadVod();
     store = new PlayerStore(player);
@@ -124,9 +205,36 @@ describe('PlayerActions', () => {
   let actions: PlayerActions;
 
   beforeEach(() => {
-    player = MockHelper.getPlayerMock();
+    player = getLightningPlayerMock();
     store = new PlayerStore(player);
     actions = new PlayerActions(player, store);
+  });
+
+  it('selects one subtitle track exclusively, or turns all off', () => {
+    (player.getSource as jest.Mock).mockReturnValue({ dash: 'test.mpd' });
+    (player.subtitles.list as jest.Mock).mockReturnValue([
+      { id: 'en', label: 'English', enabled: true },
+      { id: 'de', label: 'Deutsch', enabled: false },
+    ]);
+    store.refresh();
+
+    actions.selectSubtitle('de');
+    actions.selectSubtitle(null);
+
+    expect(player.subtitles.enable).toHaveBeenCalledWith('de', true);
+    expect(player.subtitles.disable).toHaveBeenCalledWith('en');
+    expect(player.subtitles.disable).toHaveBeenCalledTimes(1);
+  });
+
+  it('toggles mute and fullscreen from the current state', () => {
+    (player.isMuted as jest.Mock).mockReturnValue(true);
+    actions.toggleMute();
+    expect(player.unmute).toHaveBeenCalledWith('ui');
+
+    (player.getViewMode as jest.Mock).mockReturnValue('fullscreen');
+    store.refresh();
+    actions.toggleFullscreen();
+    expect(player.setViewMode).toHaveBeenCalledWith('inline');
   });
 
   afterEach(() => store.release());

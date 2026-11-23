@@ -9,4 +9,12 @@ export interface LFocusable {
   onBlur(): void;
   handleDirection?(direction: Direction, repeat: boolean): boolean;
   handleSelect?(): boolean;
+  /**
+   * Back pressed while focused. Return `true` to consume it, e.g. to close a panel.
+   */
+  handleBack?(): boolean;
+  /**
+   * Components that are temporarily hidden return `false` and are skipped by focus navigation.
+   */
+  isFocusable?(): boolean;
 }

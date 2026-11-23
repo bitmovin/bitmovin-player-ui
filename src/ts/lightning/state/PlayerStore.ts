@@ -1,6 +1,6 @@
-import { PlayerAPI, PlayerEventBase } from 'bitmovin-player';
+import { PlayerAPI, PlayerEventBase, Thumbnail } from 'bitmovin-player';
 import { PlayerUtils } from '../../utils/PlayerUtils';
-import { initialPlayerViewState, PlayerViewState } from './PlayerViewState';
+import { initialPlayerViewState, PlayerViewState, TrackOption } from './PlayerViewState';
 
 export type PlayerViewStateListener = (state: Readonly<PlayerViewState>) => void;
 
@@ -34,6 +34,16 @@ export class PlayerStore {
       PlayerEvent.StallEnded,
       // Introduced with player 8.19; also signals a live stream turning into VOD
       PlayerEvent.DurationChanged,
+      PlayerEvent.Muted,
+      PlayerEvent.Unmuted,
+      PlayerEvent.ViewModeChanged,
+      PlayerEvent.SubtitleAdded,
+      PlayerEvent.SubtitleRemoved,
+      PlayerEvent.SubtitleEnabled,
+      PlayerEvent.SubtitleDisabled,
+      PlayerEvent.AudioAdded,
+      PlayerEvent.AudioRemoved,
+      PlayerEvent.AudioChanged,
     ]
       .filter(event => event != null)
       .forEach(event => {
@@ -64,11 +74,36 @@ export class PlayerStore {
   }
 
   /**
+   * Thumbnail for a seek bar position, using the same time mapping as the HTML SeekBarLabel.
+   * @param fraction seek bar position in `[0, 1]`; for live streams `1` is the live edge
+   * @returns the thumbnail, or `null` when the source has no thumbnail track
+   */
+  getThumbnailAt(fraction: number): Thumbnail | null {
+    const player = this.player;
+    if (player.getSource() == null) {
+      return null;
+    }
+
+    if (player.isLive()) {
+      const maxTimeShift = player.getMaxTimeShift();
+      const targetTimeShift = maxTimeShift - maxTimeShift * fraction;
+      // Live thumbnails are looked up by wall-clock time, not by time shift offset
+      const liveEdgeTime = player.getCurrentTime() - player.getTimeShift();
+      return player.getThumbnail(liveEdgeTime + targetTimeShift) ?? null;
+    }
+
+    const seekableRangeStart = PlayerUtils.getSeekableRangeStart(player, 0);
+    return player.getThumbnail(seekableRangeStart + player.getDuration() * fraction) ?? null;
+  }
+
+  /**
    * Recomputes the state from the player and notifies listeners if anything changed.
    */
   refresh(): void {
     const next = this.computeState();
-    const changed = (Object.keys(next) as (keyof PlayerViewState)[]).some(key => next[key] !== this.state[key]);
+    const changed = (Object.keys(next) as (keyof PlayerViewState)[]).some(
+      key => !isSameValue(next[key], this.state[key]),
+    );
     if (!changed) {
       return;
     }
@@ -85,8 +120,15 @@ export class PlayerStore {
 
   private computeState(): PlayerViewState {
     const player = this.player;
+    const ViewMode = player.exports.ViewMode;
+    // Mute and view mode apply to the player itself, so they are tracked even without a source
+    const playerWide = {
+      muted: player.isMuted(),
+      fullscreen: player.getViewMode() === ViewMode.Fullscreen,
+      fullscreenAvailable: player.isViewModeAvailable(ViewMode.Fullscreen),
+    };
     if (player.getSource() == null) {
-      return { ...initialPlayerViewState };
+      return { ...initialPlayerViewState, ...playerWide };
     }
 
     const isLive = player.isLive();
@@ -104,8 +146,42 @@ export class PlayerStore {
       timeShift: isLive ? player.getTimeShift() : 0,
       maxTimeShift: timeShiftAvailable ? player.getMaxTimeShift() : 0,
       bufferedUntil: isLive ? 0 : currentTime + (player.getVideoBufferLength() || 0),
+      ...playerWide,
+      subtitles: getSubtitleOptions(player),
+      audioTracks: getAudioOptions(player),
     };
   }
+}
+
+function getSubtitleOptions(player: PlayerAPI): TrackOption[] {
+  return (player.subtitles?.list() ?? []).map(track => {
+    const label = track.label || track.lang || track.id;
+    return {
+      id: track.id,
+      // In-stream captions usually share the language label with a subtitle track, so name the channel too
+      label: track.kind === 'captions' && label !== track.id ? `${label} (${track.id})` : label,
+      selected: track.enabled,
+    };
+  });
+}
+
+function getAudioOptions(player: PlayerAPI): TrackOption[] {
+  const activeId = player.getAudio()?.id;
+  return (player.getAvailableAudio() ?? []).map(track => ({
+    id: track.id,
+    label: track.label || track.lang || track.id,
+    selected: track.id === activeId,
+  }));
+}
+
+/**
+ * Track lists are rebuilt on every refresh, so they are compared by content rather than by reference.
+ */
+function isSameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+  return a === b;
 }
 
 function getPlayback(player: PlayerAPI): PlayerViewState['playback'] {

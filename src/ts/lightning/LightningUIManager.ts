@@ -9,6 +9,7 @@ import { LControlBar } from './components/LControlBar';
 import { LBufferingIndicator } from './components/LBufferingIndicator';
 import { LHugePlayButton } from './components/LHugePlayButton';
 import { LCaptionOverlay } from './components/LCaptionOverlay';
+import { LSettingsPanel } from './components/LSettingsPanel';
 import { FocusManager } from './input/FocusManager';
 import { VisibilityController } from './input/VisibilityController';
 
@@ -44,6 +45,7 @@ export class LightningUIManager {
   private readonly hugePlayButton: LHugePlayButton;
   private readonly bufferingIndicator: LBufferingIndicator;
   private readonly captionOverlay: LCaptionOverlay;
+  private readonly settingsPanel: LSettingsPanel;
   private readonly visibility: VisibilityController;
   private readonly focusManager: FocusManager;
   private readonly unsubscribers: (() => void)[];
@@ -62,7 +64,24 @@ export class LightningUIManager {
     this.hugePlayButton = new LHugePlayButton(context, this.stage.root);
     this.bufferingIndicator = new LBufferingIndicator(context, this.stage.root);
     this.captionOverlay = new LCaptionOverlay(context, this.stage.root);
-    this.controlBar = new LControlBar(context, this.stage.root, actions);
+    this.controlBar = new LControlBar(
+      context,
+      this.stage.root,
+      actions,
+      fraction => this.store.getThumbnailAt(fraction),
+      () => this.setSettingsOpen(true),
+    );
+    this.settingsPanel = new LSettingsPanel(
+      context,
+      this.stage.root,
+      actions,
+      () => this.setSettingsOpen(false),
+      // Entries were rebuilt, e.g. a CEA track appeared: move focus to the new entries
+      () => {
+        this.focusManager.popScope();
+        this.focusManager.pushScope(this.settingsPanel.focusRows, this.settingsPanel.initialFocus);
+      },
+    );
 
     const controlBar = this.controlBar;
     const captionOverlay = this.captionOverlay;
@@ -75,6 +94,7 @@ export class LightningUIManager {
         hide: () => {
           controlBar.hide();
           captionOverlay.setControlsVisible(false);
+          this.setSettingsOpen(false);
         },
       },
       config.autoHideDelayMs ?? 5000,
@@ -87,6 +107,7 @@ export class LightningUIManager {
       this.hugePlayButton.layout(width, height);
       this.bufferingIndicator.layout(width, height);
       this.captionOverlay.layout(width, height);
+      this.settingsPanel.layout(width, height);
     });
 
     this.unsubscribers = [
@@ -95,6 +116,7 @@ export class LightningUIManager {
         this.hugePlayButton.update(state);
         this.bufferingIndicator.update(state);
         this.visibility.update(state);
+        this.settingsPanel.update(state);
       }),
       this.captionStore.subscribe(cues => this.captionOverlay.setCues(cues)),
     ];
@@ -110,6 +132,20 @@ export class LightningUIManager {
     this.hugePlayButton.release();
     this.bufferingIndicator.release();
     this.captionOverlay.release();
+    this.settingsPanel.release();
     this.stage.release();
+  }
+
+  private setSettingsOpen(open: boolean): void {
+    if (open === this.settingsPanel.isOpen) {
+      return;
+    }
+    this.settingsPanel.setOpen(open);
+    this.visibility.setHeld(open);
+    if (open) {
+      this.focusManager.pushScope(this.settingsPanel.focusRows, this.settingsPanel.initialFocus);
+    } else {
+      this.focusManager.popScope();
+    }
   }
 }

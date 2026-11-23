@@ -1,4 +1,13 @@
 /**
+ * A selectable subtitle or audio track.
+ */
+export interface TrackOption {
+  readonly id: string;
+  readonly label: string;
+  readonly selected: boolean;
+}
+
+/**
  * Renderer-independent snapshot of everything the Lightning UI displays. Always recomputed from player getters, so the
  * player stays the source of truth.
  */
@@ -17,6 +26,12 @@ export interface PlayerViewState {
   maxTimeShift: number;
   /** VOD: position up to which video is buffered, on the same scale as {@link currentTime}. */
   bufferedUntil: number;
+  muted: boolean;
+  fullscreen: boolean;
+  fullscreenAvailable: boolean;
+  /** Subtitle and caption tracks; at most one is selected, none means subtitles are off. */
+  subtitles: readonly TrackOption[];
+  audioTracks: readonly TrackOption[];
 }
 
 export const initialPlayerViewState: PlayerViewState = {
@@ -29,6 +44,11 @@ export const initialPlayerViewState: PlayerViewState = {
   timeShift: 0,
   maxTimeShift: 0,
   bufferedUntil: 0,
+  muted: false,
+  fullscreen: false,
+  fullscreenAvailable: false,
+  subtitles: [],
+  audioTracks: [],
 };
 
 /**
