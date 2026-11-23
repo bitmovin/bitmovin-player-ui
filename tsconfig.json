@@ -11,6 +11,7 @@
     "baseUrl": ".",
     "paths": {
       "@lightningjs/renderer/webgl": ["node_modules/@lightningjs/renderer/dist/exports/webgl.d.ts"],
+      "@lightningjs/renderer/webgl/shaders": ["node_modules/@lightningjs/renderer/dist/exports/webgl-shaders.d.ts"],
       "@lightningjs/renderer/canvas": ["node_modules/@lightningjs/renderer/dist/exports/canvas.d.ts"]
     },
     // To be able to import Json Files.

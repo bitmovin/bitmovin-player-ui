@@ -18,6 +18,8 @@ export class FocusManager {
   private readonly interceptors: KeyInterceptor[] = [];
   private row = 0;
   private column = 0;
+  // Like the skin's FocusVisibilityTracker, focus is only shown once the user navigates with keys
+  private focusVisible = false;
 
   constructor(rows: LFocusable[][], initial?: LFocusable) {
     this.keyMap = getKeyMapForPlatform();
@@ -28,7 +30,6 @@ export class FocusManager {
       this.row = initialRow;
       this.column = this.rows[initialRow].indexOf(initial);
     }
-    this.focused?.onFocus();
 
     document.addEventListener('keydown', this.onKeyDown, true);
   }
@@ -54,7 +55,17 @@ export class FocusManager {
    * @returns whether the input was consumed
    */
   handleInput(input: Direction | Action, repeat = false): boolean {
+    const revealsFocus = !this.focusVisible;
+    if (revealsFocus) {
+      this.focusVisible = true;
+      this.focused?.onFocus();
+    }
+
     if (this.interceptors.some(interceptor => interceptor(input))) {
+      return true;
+    }
+    // The first arrow press only shows where focus is, so it does not unexpectedly move focus or seek
+    if (revealsFocus && input !== Action.SELECT && input !== Action.BACK) {
       return true;
     }
 

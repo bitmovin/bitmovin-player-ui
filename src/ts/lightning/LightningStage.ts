@@ -1,6 +1,7 @@
 import { PlayerAPI } from 'bitmovin-player';
-import { INode, ITextNode, INodeProps, ITextNodeProps, RendererMain } from '@lightningjs/renderer';
+import { CoreShaderNode, INode, ITextNode, INodeProps, ITextNodeProps, RendererMain } from '@lightningjs/renderer';
 import { WebGlRenderer } from '@lightningjs/renderer/webgl';
+import { Rounded } from '@lightningjs/renderer/webgl/shaders';
 import { CanvasTextRenderer } from '@lightningjs/renderer/canvas';
 
 /**
@@ -44,6 +45,7 @@ export class LightningStage {
       },
       this.wrapper,
     );
+    this.renderer.stage.shManager.registerShaderType('Rounded', Rounded);
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
@@ -74,6 +76,13 @@ export class LightningStage {
 
   createTextNode(props: Partial<ITextNodeProps>): ITextNode {
     return this.renderer.createTextNode(props);
+  }
+
+  /**
+   * Shader that rounds a node's corners, the Lightning counterpart of `border-radius`.
+   */
+  createRoundedShader(radius: number): CoreShaderNode {
+    return this.renderer.createShader('Rounded', { radius });
   }
 
   release(): void {

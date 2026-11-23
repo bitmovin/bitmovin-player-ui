@@ -5,8 +5,10 @@ import { PlayerActions } from '../state/PlayerActions';
 import { LightningIcons } from '../theme/LightningIcons';
 import { LFocusable } from '../input/LFocusable';
 
-const FOCUS_PADDING = 16;
-
+/**
+ * Control bar play/pause toggle. Like the skin's buttons it is an icon with padding around it, and focus shows as a
+ * translucent rounded background.
+ */
 export class LPlayPauseButton extends LComponent implements LFocusable {
   private readonly actions: PlayerActions;
   private readonly focusHighlight: INode;
@@ -14,25 +16,27 @@ export class LPlayPauseButton extends LComponent implements LFocusable {
   private showsPause: boolean;
 
   constructor(context: LComponentContext, parent: INode, actions: PlayerActions) {
-    const size = context.theme.iconSize;
+    const { theme } = context;
+    const size = theme.iconSize + 2 * theme.buttonPadding;
     super(context, { w: size, h: size, parent });
     this.actions = actions;
 
     this.focusHighlight = this.stage.createNode({
-      x: -FOCUS_PADDING,
-      y: -FOCUS_PADDING,
-      w: size + 2 * FOCUS_PADDING,
-      h: size + 2 * FOCUS_PADDING,
-      color: this.theme.colorFocus,
+      w: size,
+      h: size,
+      color: theme.colorFocus,
+      shader: this.stage.createRoundedShader(theme.focusRadius),
       alpha: 0,
       parent: this.node,
     });
     this.icon = this.stage.createNode({
-      w: size,
-      h: size,
+      x: theme.buttonPadding,
+      y: theme.buttonPadding,
+      w: theme.iconSize,
+      h: theme.iconSize,
       src: LightningIcons.play,
       imageType: 'svg',
-      color: this.theme.colorPrimary,
+      color: theme.colorPrimary,
       parent: this.node,
     });
     this.showsPause = false;

@@ -9,11 +9,14 @@ import { LFocusable } from '../input/LFocusable';
 import { APP_WIDTH } from '../LightningStage';
 
 /**
- * Bottom bar with a gradient backdrop, the seek bar on top, and the play/pause button and time label below it.
+ * Bottom bar laid out like the standard skin: a row with the current time, the seek bar and the total time, and a
+ * row of buttons below it, on a gradient that fades the video towards the bottom edge.
  */
 export class LControlBar extends LComponent {
   readonly seekBar: LSeekBar;
   readonly playPauseButton: LPlayPauseButton;
+  private readonly currentTimeLabel: LTimeLabel;
+  private readonly totalTimeLabel: LTimeLabel;
   private readonly children: LComponent[];
 
   constructor(context: LComponentContext, parent: INode, actions: PlayerActions) {
@@ -26,21 +29,25 @@ export class LControlBar extends LComponent {
       parent,
     });
 
-    const contentWidth = APP_WIDTH - 2 * theme.sidePadding;
-    this.seekBar = new LSeekBar(context, this.node, contentWidth, actions);
-    this.seekBar.root.x = theme.sidePadding;
-    this.seekBar.root.y = 60;
+    const seekRowCenterY = theme.padding + theme.seekBarMarkerSize / 2;
+    const relayoutSeekRow = () => this.layoutSeekRow();
 
-    const rowY = 100;
+    this.currentTimeLabel = new LTimeLabel(context, this.node, 'current', relayoutSeekRow);
+    this.currentTimeLabel.root.x = theme.padding + theme.labelMargin;
+    this.currentTimeLabel.root.y = seekRowCenterY - theme.fontSize / 2;
+
+    this.totalTimeLabel = new LTimeLabel(context, this.node, 'total', relayoutSeekRow);
+    this.totalTimeLabel.root.y = seekRowCenterY - theme.fontSize / 2;
+
+    this.seekBar = new LSeekBar(context, this.node, actions);
+    this.seekBar.root.y = theme.padding;
+
     this.playPauseButton = new LPlayPauseButton(context, this.node, actions);
-    this.playPauseButton.root.x = theme.sidePadding;
-    this.playPauseButton.root.y = rowY;
+    this.playPauseButton.root.x = theme.padding - theme.buttonPadding;
+    this.playPauseButton.root.y = theme.padding + theme.seekBarMarkerSize + theme.rowGap;
 
-    const timeLabel = new LTimeLabel(context, this.node);
-    timeLabel.root.x = theme.sidePadding + theme.iconSize + 32;
-    timeLabel.root.y = rowY + (theme.iconSize - theme.fontSize) / 2;
-
-    this.children = [this.seekBar, this.playPauseButton, timeLabel];
+    this.children = [this.currentTimeLabel, this.seekBar, this.totalTimeLabel, this.playPauseButton];
+    this.layoutSeekRow();
   }
 
   /**
@@ -64,5 +71,21 @@ export class LControlBar extends LComponent {
   release(): void {
     this.children.forEach(child => child.release());
     super.release();
+  }
+
+  /**
+   * Gives the seek bar the space between the two time labels, which depends on their rendered text width.
+   */
+  private layoutSeekRow(): void {
+    const { padding, seekBarGap, labelMargin } = this.theme;
+    const currentWidth = this.currentTimeLabel.width;
+    const totalWidth = this.totalTimeLabel.width;
+
+    const seekBarX = padding + (currentWidth > 0 ? labelMargin + currentWidth + seekBarGap : 0);
+    const seekBarEnd = APP_WIDTH - padding - (totalWidth > 0 ? labelMargin + totalWidth + seekBarGap : 0);
+
+    this.totalTimeLabel.root.x = APP_WIDTH - padding - labelMargin - totalWidth;
+    this.seekBar.root.x = seekBarX;
+    this.seekBar.setWidth(seekBarEnd - seekBarX);
   }
 }

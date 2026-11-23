@@ -101,13 +101,24 @@ describe('FocusManager', () => {
 
   afterEach(() => manager.release());
 
-  it('focuses the initial component and moves between rows', () => {
+  it('shows focus on the initial component with the first key press, without moving it', () => {
+    const play = focusable();
+    const next = focusable();
+    manager = new FocusManager([[play, next]], play);
+
+    expect(play.focused).toBe(false);
+    expect(manager.handleInput(Direction.RIGHT)).toBe(true);
+    expect(play.focused).toBe(true);
+    expect(next.focused).toBe(false);
+  });
+
+  it('moves between rows', () => {
     const seekBar = focusable(true);
     const play = focusable();
     const next = focusable();
     manager = new FocusManager([[seekBar], [play, next]], play);
+    manager.handleInput(Direction.RIGHT);
 
-    expect(play.focused).toBe(true);
     manager.handleInput(Direction.RIGHT);
     expect(next.focused).toBe(true);
     manager.handleInput(Direction.UP);
@@ -119,6 +130,7 @@ describe('FocusManager', () => {
     const seekBar = focusable(true);
     const play = focusable();
     manager = new FocusManager([[seekBar], [play]], seekBar);
+    manager.handleInput(Direction.LEFT);
 
     expect(manager.handleInput(Direction.LEFT)).toBe(true);
     expect(seekBar.handleDirection).toHaveBeenCalledWith(Direction.LEFT, false);

@@ -6,17 +6,18 @@ import { LFocusable } from '../input/LFocusable';
 import { SeekPreview } from '../input/SeekPreview';
 import { Direction } from '../../spatialnavigation/types';
 import { StringUtils } from '../../utils/StringUtils';
+import { getTimeFormat } from './LTimeLabel';
 
-const MARKER_SIZE = 24;
-const MARKER_FOCUS_SCALE = 1.5;
-const PREVIEW_LABEL_OFFSET = 56;
+const MARKER_FOCUS_SCALE = 1.3;
+const PREVIEW_LABEL_GAP = 24;
 
 /**
- * Seek bar with track, buffer level, playback position and a position marker. While focused, Left/Right move a
- * preview position that is committed as one seek.
+ * Seek bar styled like the standard skin: a translucent backdrop with the buffer level on top, the played part in the
+ * highlight color and a round marker. While focused, Left/Right move a preview position that is committed as one seek.
  */
 export class LSeekBar extends LComponent implements LFocusable {
-  private readonly width: number;
+  private width = 0;
+  private readonly track: INode;
   private readonly buffer: INode;
   private readonly played: INode;
   private readonly marker: INode;
@@ -24,36 +25,55 @@ export class LSeekBar extends LComponent implements LFocusable {
   private readonly seekPreview: SeekPreview;
   private state: Readonly<PlayerViewState> | null = null;
 
-  constructor(context: LComponentContext, parent: INode, width: number, actions: PlayerActions) {
-    const height = context.theme.seekBarHeight;
-    super(context, { w: width, h: height, color: context.theme.colorTrack, parent });
-    this.width = width;
+  constructor(context: LComponentContext, parent: INode, actions: PlayerActions) {
+    const { theme } = context;
+    // The node spans the marker height so the bar can be centered in a row like the skin's flex layout does
+    super(context, { h: theme.seekBarMarkerSize, parent });
     this.seekPreview = new SeekPreview(fraction => {
       actions.seekToFraction(fraction);
       this.render();
     });
 
-    this.buffer = this.stage.createNode({ w: 0, h: height, color: this.theme.colorBuffer, parent: this.node });
-    this.played = this.stage.createNode({ w: 0, h: height, color: this.theme.colorAccent, parent: this.node });
+    const trackY = (theme.seekBarMarkerSize - theme.seekBarHeight) / 2;
+    const track = this.stage.createNode({
+      y: trackY,
+      h: theme.seekBarHeight,
+      color: theme.colorTrack,
+      parent: this.node,
+    });
+    this.buffer = this.stage.createNode({ w: 0, h: theme.seekBarHeight, color: theme.colorBuffer, parent: track });
+    this.played = this.stage.createNode({ w: 0, h: theme.seekBarHeight, color: theme.colorAccent, parent: track });
     this.marker = this.stage.createNode({
-      x: 0,
-      y: height / 2,
-      w: MARKER_SIZE,
-      h: MARKER_SIZE,
+      y: theme.seekBarMarkerSize / 2,
+      w: theme.seekBarMarkerSize,
+      h: theme.seekBarMarkerSize,
       mount: 0.5,
-      color: this.theme.colorPrimary,
+      color: theme.colorPrimary,
+      shader: this.stage.createRoundedShader(theme.seekBarMarkerSize / 2),
       parent: this.node,
     });
     this.previewLabel = this.stage.createTextNode({
-      y: -PREVIEW_LABEL_OFFSET,
+      y: -PREVIEW_LABEL_GAP,
       mountX: 0.5,
+      mountY: 1,
       text: '',
-      fontFamily: this.theme.fontFamily,
-      fontSize: this.theme.fontSize,
-      color: this.theme.colorPrimary,
+      fontFamily: theme.fontFamily,
+      fontSize: theme.fontSize,
+      color: theme.colorPrimary,
       alpha: 0,
       parent: this.node,
     });
+    this.track = track;
+  }
+
+  /**
+   * Sets the bar width; the control bar sizes it to the space between the time labels.
+   */
+  setWidth(width: number): void {
+    this.width = Math.max(0, width);
+    this.node.w = this.width;
+    this.track.w = this.width;
+    this.render();
   }
 
   update(state: Readonly<PlayerViewState>): void {
@@ -115,7 +135,8 @@ export class LSeekBar extends LComponent implements LFocusable {
 function formatPreviewTime(fraction: number, state: Readonly<PlayerViewState>): string {
   if (state.isLive) {
     const behindLiveEdge = Math.round(-state.maxTimeShift * (1 - fraction));
-    return behindLiveEdge > 0 ? `-${StringUtils.secondsToTime(behindLiveEdge)}` : StringUtils.secondsToTime(0);
+    const format = getTimeFormat(-state.maxTimeShift);
+    return behindLiveEdge > 0 ? `-${StringUtils.secondsToTime(behindLiveEdge, format)}` : '';
   }
-  return StringUtils.secondsToTime(fraction * state.duration);
+  return StringUtils.secondsToTime(fraction * state.duration, getTimeFormat(state.duration));
 }
