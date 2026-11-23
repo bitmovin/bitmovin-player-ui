@@ -11,8 +11,6 @@ const SAFE_AREA_INSET = 0.1;
 const ROW_MARGIN_RATIO = 0.2;
 /** Font size relative to the box height inside a row. */
 const FONT_TO_BOX_RATIO = 0.75;
-/** Average advance width of a monospace glyph relative to its font size. */
-const MONOSPACE_CHAR_WIDTH_RATIO = 0.6;
 const BOX_PADDING_X = 12;
 const SUBTITLE_LINE_GAP = 8;
 
@@ -20,15 +18,20 @@ interface RenderedCue {
   cue: ActiveCaptionCue;
   root: INode;
   box: INode;
-  text: ITextNode;
+  /** Subtitles: one text node for the whole cue. */
+  text: ITextNode | null;
+  /** CEA-608: one text node per grid cell, `null` for spaces. */
+  cells: (ITextNode | null)[];
   textWidth: number;
   textHeight: number;
 }
 
 /**
  * Renders subtitle and caption cues. CEA-608 cues are placed on the 15 by 32 caption grid inside the title-safe area,
- * in monospace capitals with letter spacing that spreads each character over one grid column, like the HTML overlay's
- * CEA-608 formatting. Other cues are stacked centered at the bottom. All cues move up while the controls are shown.
+ * in capitals like the HTML overlay's CEA-608 formatting, with every character centered in its own grid cell. That
+ * keeps rows aligned to the grid with any font, also on TVs without a monospace font, and lets an update that adds
+ * characters to a row draw only the new ones. Other cues are stacked centered at the bottom. All cues move up while
+ * the controls are shown.
  */
 export class LCaptionOverlay extends LComponent {
   private readonly rendered = new Map<number, RenderedCue>();
@@ -75,7 +78,11 @@ export class LCaptionOverlay extends LComponent {
         this.rendered.set(cue.id, this.createCue(cue));
       } else if (entry.cue.text !== cue.text) {
         entry.cue = cue;
-        entry.text.text = this.displayText(cue);
+        if (entry.text) {
+          entry.text.text = this.displayText(cue);
+        } else {
+          this.updateCells(entry);
+        }
       } else {
         entry.cue = cue;
       }
@@ -93,6 +100,14 @@ export class LCaptionOverlay extends LComponent {
   private createCue(cue: ActiveCaptionCue): RenderedCue {
     const root = this.stage.createNode({ parent: this.node });
     const box = this.stage.createNode({ color: this.theme.colorCaptionBackground, parent: root });
+
+    if (cue.position) {
+      const entry: RenderedCue = { cue, root, box, text: null, cells: [], textWidth: 0, textHeight: 0 };
+      this.updateCells(entry);
+      this.applyTextStyle(entry);
+      return entry;
+    }
+
     const text = this.stage.createTextNode({
       x: BOX_PADDING_X,
       text: this.displayText(cue),
@@ -101,7 +116,7 @@ export class LCaptionOverlay extends LComponent {
       forceLoad: true,
       parent: root,
     });
-    const entry: RenderedCue = { cue, root, box, text, textWidth: 0, textHeight: 0 };
+    const entry: RenderedCue = { cue, root, box, text, cells: [], textWidth: 0, textHeight: 0 };
 
     // The box can only be sized once the text has been laid out
     text.on('loaded', (_target: unknown, payload: { dimensions: { w: number; h: number } }) => {
@@ -113,34 +128,82 @@ export class LCaptionOverlay extends LComponent {
     return entry;
   }
 
+  /**
+   * Syncs the per-cell text nodes of a CEA-608 row with its text. Cells whose character did not change are kept, so a
+   * row that grows only gets nodes for the new characters.
+   */
+  private updateCells(entry: RenderedCue): void {
+    const chars = Array.from(this.displayText(entry.cue));
+    const cells = entry.cells;
+
+    for (let i = 0; i < Math.max(chars.length, cells.length); i++) {
+      const char = chars[i];
+      const cell = cells[i];
+      const wanted = char != null && char.trim() !== '' ? char : null;
+
+      if (cell && wanted !== null && cell.text === wanted) {
+        continue;
+      }
+      cell?.destroy();
+      cells[i] = wanted === null ? null : this.createCell(entry, i, wanted);
+    }
+    cells.length = chars.length;
+    entry.textWidth = chars.length * this.getColumnWidth();
+  }
+
+  private createCell(entry: RenderedCue, index: number, char: string): ITextNode {
+    const cell = this.stage.createTextNode({
+      text: char,
+      color: this.theme.colorPrimary,
+      fontFamily: this.theme.fontFamilyCaptions,
+      // Centered in its grid cell; the center can only be applied once the glyph is measured
+      mountX: 0.5,
+      forceLoad: true,
+      parent: entry.root,
+    });
+    this.applyCellStyle(cell, index);
+    return cell;
+  }
+
+  private applyCellStyle(cell: ITextNode, index: number): void {
+    const boxHeight = this.getBoxHeight(true);
+    const fontSize = Math.round(boxHeight * FONT_TO_BOX_RATIO);
+    const columnWidth = this.getColumnWidth();
+    cell.fontSize = fontSize;
+    cell.x = index * columnWidth + columnWidth / 2;
+    cell.y = (boxHeight - fontSize) / 2;
+  }
+
   private applyTextStyle(entry: RenderedCue): void {
     const isCea608 = entry.cue.position != null;
     const boxHeight = this.getBoxHeight(isCea608);
-    const fontSize = Math.round(boxHeight * FONT_TO_BOX_RATIO);
-
-    entry.text.fontSize = fontSize;
-    entry.text.fontFamily = isCea608 ? this.theme.fontFamilyCaptions : this.theme.fontFamily;
-    entry.text.letterSpacing = isCea608
-      ? Math.max(0, this.getColumnWidth() - fontSize * MONOSPACE_CHAR_WIDTH_RATIO)
-      : 0;
-    if (!isCea608) {
-      // Subtitles wrap and keep their line breaks; CEA-608 rows never wrap
-      entry.text.maxWidth = this.width * (1 - 2 * SAFE_AREA_INSET) - 2 * BOX_PADDING_X;
-      entry.text.textAlign = 'center';
-    }
-    entry.text.y = (boxHeight - fontSize) / 2;
     entry.box.h = boxHeight;
+
+    if (!entry.text) {
+      entry.cells.forEach((cell, index) => cell && this.applyCellStyle(cell, index));
+      entry.textWidth = entry.cells.length * this.getColumnWidth();
+      return;
+    }
+
+    const fontSize = Math.round(boxHeight * FONT_TO_BOX_RATIO);
+    entry.text.fontSize = fontSize;
+    entry.text.fontFamily = this.theme.fontFamily;
+    // Subtitles wrap and keep their line breaks
+    entry.text.maxWidth = this.width * (1 - 2 * SAFE_AREA_INSET) - 2 * BOX_PADDING_X;
+    entry.text.textAlign = 'center';
+    entry.text.y = (boxHeight - fontSize) / 2;
   }
 
   private positionAll(): void {
     const bottomCues: RenderedCue[] = [];
 
     this.rendered.forEach(entry => {
-      entry.box.w = entry.textWidth + 2 * BOX_PADDING_X;
+      const position = entry.cue.position;
+      // CEA-608 boxes cover exactly the row's grid cells; subtitle boxes wrap their measured text
+      entry.box.w = position ? entry.textWidth : entry.textWidth + 2 * BOX_PADDING_X;
       // Hide boxes until their text is measured, so an empty box never flashes up
       entry.root.alpha = entry.textWidth > 0 ? 1 : 0;
 
-      const position = entry.cue.position;
       if (position) {
         const rowHeight = this.getRowHeight();
         entry.root.x = this.width * SAFE_AREA_INSET + position.column * this.getColumnWidth();
