@@ -10,6 +10,7 @@ import { LBufferingIndicator } from './components/LBufferingIndicator';
 import { LHugePlayButton } from './components/LHugePlayButton';
 import { LCaptionOverlay } from './components/LCaptionOverlay';
 import { LSettingsPanel } from './components/LSettingsPanel';
+import { LFpsOverlay } from './components/LFpsOverlay';
 import { FocusManager } from './input/FocusManager';
 import { VisibilityController } from './input/VisibilityController';
 
@@ -31,6 +32,12 @@ export interface LightningUIConfig {
    * Default: 1
    */
   maxPixelRatio?: number;
+  /**
+   * Shows the renderer's frame rate in the top-left corner, for performance checks on devices.
+   *
+   * Default: false
+   */
+  showFps?: boolean;
 }
 
 /**
@@ -46,6 +53,7 @@ export class LightningUIManager {
   private readonly bufferingIndicator: LBufferingIndicator;
   private readonly captionOverlay: LCaptionOverlay;
   private readonly settingsPanel: LSettingsPanel;
+  private readonly fpsOverlay: LFpsOverlay | null;
   private readonly visibility: VisibilityController;
   private readonly focusManager: FocusManager;
   private readonly unsubscribers: (() => void)[];
@@ -82,6 +90,9 @@ export class LightningUIManager {
         this.focusManager.pushScope(this.settingsPanel.focusRows, this.settingsPanel.initialFocus);
       },
     );
+
+    // Created last so it is drawn above everything else
+    this.fpsOverlay = config.showFps ? new LFpsOverlay(context, this.stage.root) : null;
 
     const controlBar = this.controlBar;
     const captionOverlay = this.captionOverlay;
@@ -133,6 +144,7 @@ export class LightningUIManager {
     this.bufferingIndicator.release();
     this.captionOverlay.release();
     this.settingsPanel.release();
+    this.fpsOverlay?.release();
     this.stage.release();
   }
 

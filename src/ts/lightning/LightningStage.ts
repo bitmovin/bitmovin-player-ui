@@ -1,5 +1,13 @@
 import { PlayerAPI } from 'bitmovin-player';
-import { CoreShaderNode, INode, ITextNode, INodeProps, ITextNodeProps, RendererMain } from '@lightningjs/renderer';
+import {
+  CoreShaderNode,
+  FpsUpdatePayload,
+  INode,
+  ITextNode,
+  INodeProps,
+  ITextNodeProps,
+  RendererMain,
+} from '@lightningjs/renderer';
 import { WebGlRenderer } from '@lightningjs/renderer/webgl';
 import { Rounded } from '@lightningjs/renderer/webgl/shaders';
 import { CanvasTextRenderer } from '@lightningjs/renderer/canvas';
@@ -73,6 +81,14 @@ export class LightningStage {
   onResize(listener: (width: number, height: number) => void): void {
     this.resizeListeners.push(listener);
     listener(APP_WIDTH, this.appHeight);
+  }
+
+  /**
+   * Reports the renderer's measured frame rate once per second.
+   */
+  onFps(listener: (fps: number) => void): void {
+    this.renderer.setOptions({ fpsUpdateInterval: 1000 });
+    this.renderer.on('fpsUpdate', (_target: unknown, payload: FpsUpdatePayload) => listener(payload.fps));
   }
 
   createNode(props: Partial<INodeProps>): INode {
