@@ -201,17 +201,18 @@ export class LSeekBar extends LComponent implements LFocusable {
       return;
     }
 
-    // Draw only this thumbnail's tile from the sprite image. The renderer applies the crop when it creates the texture
-    // for `src`, so a different tile needs the crop set first and the texture reloaded.
+    // Draw only this thumbnail's tile from the sprite image. Tiles are regions of the shared sprite texture, so moving
+    // to the next tile while scrubbing shows it right away instead of reloading and cropping the image.
     const tileKey = `${thumbnail.url}#${thumbnail.x},${thumbnail.y},${thumbnail.width},${thumbnail.height}`;
     if (tileKey !== this.thumbnailTileKey) {
       this.thumbnailTileKey = tileKey;
-      this.thumbnail.src = null;
-      this.thumbnail.srcX = thumbnail.x;
-      this.thumbnail.srcY = thumbnail.y;
-      this.thumbnail.srcWidth = thumbnail.width;
-      this.thumbnail.srcHeight = thumbnail.height;
-      this.thumbnail.src = thumbnail.url;
+      this.thumbnail.texture = this.stage.createImageRegion(
+        thumbnail.url,
+        thumbnail.x,
+        thumbnail.y,
+        thumbnail.width,
+        thumbnail.height,
+      );
     }
     const height = Math.round((THUMBNAIL_WIDTH * thumbnail.height) / thumbnail.width);
     this.thumbnail.h = height;

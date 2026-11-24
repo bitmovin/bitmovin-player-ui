@@ -7,6 +7,7 @@ import {
   INodeProps,
   ITextNodeProps,
   RendererMain,
+  Texture,
 } from '@lightningjs/renderer';
 import { WebGlRenderer } from '@lightningjs/renderer/webgl';
 import { Rounded } from '@lightningjs/renderer/webgl/shaders';
@@ -55,6 +56,9 @@ export class LightningStage {
         clearColor: 0x00000000,
         renderEngine: WebGlRenderer,
         fontEngines: [CanvasTextRenderer],
+        // Load images on the main thread. Image workers request images with XHR, which current desktop browsers can
+        // block for cross-origin thumbnail sprites that load fine from the page itself
+        numImageWorkers: 0,
       },
       this.wrapper,
     );
@@ -97,6 +101,15 @@ export class LightningStage {
 
   createTextNode(props: Partial<ITextNodeProps>): ITextNode {
     return this.renderer.createTextNode(props);
+  }
+
+  /**
+   * A region of an image, such as one tile of a thumbnail sprite. The image is loaded once and shared by all its
+   * regions, so switching between them needs no reload.
+   */
+  createImageRegion(src: string, x: number, y: number, w: number, h: number): Texture {
+    const image = this.renderer.createTexture('ImageTexture', { src });
+    return this.renderer.createTexture('SubTexture', { texture: image, x, y, w, h });
   }
 
   /**
