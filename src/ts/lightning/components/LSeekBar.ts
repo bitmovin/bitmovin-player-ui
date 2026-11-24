@@ -50,10 +50,14 @@ export class LSeekBar extends LComponent implements LFocusable {
     // The node spans the marker height so the bar can be centered in a row like the skin's flex layout does
     super(context, { h: theme.seekBarMarkerSize, parent });
     this.getThumbnail = getThumbnail;
-    this.seekPreview = new SeekPreview(fraction => {
-      actions.seekToFraction(fraction);
-      this.render();
-    });
+    this.seekPreview = new SeekPreview(
+      fraction => {
+        actions.seekToFraction(fraction);
+        this.render();
+      },
+      undefined,
+      () => this.render(),
+    );
 
     const trackY = (theme.seekBarMarkerSize - theme.seekBarHeight) / 2;
     const track = this.stage.createNode({
@@ -119,15 +123,24 @@ export class LSeekBar extends LComponent implements LFocusable {
     this.seekPreview.commit();
   }
 
-  handleDirection(direction: Direction): boolean {
+  handleDirection(direction: Direction, repeat: boolean): boolean {
     if ((direction !== Direction.LEFT && direction !== Direction.RIGHT) || !this.state) {
       return false;
     }
-    if (!this.seekPreview.step(direction === Direction.LEFT ? -1 : 1, this.state)) {
+    // A tap steps once it is released; holding the key scrubs until it is released
+    const sign = direction === Direction.LEFT ? -1 : 1;
+    const handled = repeat ? this.seekPreview.hold(sign, this.state) : this.seekPreview.press(sign, this.state);
+    if (!handled) {
       return false;
     }
     this.render();
     return true;
+  }
+
+  handleDirectionEnd(direction: Direction): void {
+    if ((direction === Direction.LEFT || direction === Direction.RIGHT) && this.state) {
+      this.seekPreview.endPress(this.state);
+    }
   }
 
   handleSelect(): boolean {

@@ -25,12 +25,17 @@ export class FocusManager {
   private readonly interceptors: KeyInterceptor[] = [];
   // Like the skin's FocusVisibilityTracker, focus is only shown once the user navigates with keys
   private focusVisible = false;
+  // Key codes currently held, for platforms that do not set `KeyboardEvent.repeat` on auto-repeated presses
+  private readonly pressedKeys = new Set<number>();
 
   constructor(rows: LFocusable[][], initial?: LFocusable) {
     this.keyMap = getKeyMapForPlatform();
     this.scopes.push(createScope(rows, initial));
 
     document.addEventListener('keydown', this.onKeyDown, true);
+    document.addEventListener('keyup', this.onKeyUp, true);
+    // Key releases are not delivered while the page has no focus, so forget held keys when it loses focus
+    window.addEventListener('blur', this.onWindowBlur);
   }
 
   get focused(): LFocusable | undefined {
@@ -71,7 +76,10 @@ export class FocusManager {
 
   release(): void {
     document.removeEventListener('keydown', this.onKeyDown, true);
+    document.removeEventListener('keyup', this.onKeyUp, true);
+    window.removeEventListener('blur', this.onWindowBlur);
     this.interceptors.length = 0;
+    this.pressedKeys.clear();
   }
 
   /**
@@ -112,6 +120,15 @@ export class FocusManager {
       return true;
     }
     return this.moveFocus(input);
+  }
+
+  /**
+   * Handles the release of a mapped input. Only directions are forwarded, to let a component end a held-key action.
+   */
+  handleInputEnd(input: Direction | Action): void {
+    if (input !== Action.SELECT && input !== Action.BACK) {
+      this.focused?.handleDirectionEnd?.(input);
+    }
   }
 
   private get scope(): FocusScope {
@@ -177,10 +194,30 @@ export class FocusManager {
     if (input == null) {
       return;
     }
-    if (this.handleInput(input, event.repeat)) {
+    const repeat = event.repeat || this.pressedKeys.has(event.keyCode);
+    this.pressedKeys.add(event.keyCode);
+    if (this.handleInput(input, repeat)) {
       event.preventDefault();
       event.stopPropagation();
     }
+  };
+
+  private readonly onKeyUp = (event: KeyboardEvent): void => {
+    this.pressedKeys.delete(event.keyCode);
+    const input = this.keyMap[event.keyCode];
+    if (input != null) {
+      this.handleInputEnd(input);
+    }
+  };
+
+  private readonly onWindowBlur = (): void => {
+    this.pressedKeys.forEach(keyCode => {
+      const input = this.keyMap[keyCode];
+      if (input != null) {
+        this.handleInputEnd(input);
+      }
+    });
+    this.pressedKeys.clear();
   };
 }
 

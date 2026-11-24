@@ -7,7 +7,14 @@ import { Direction } from '../../spatialnavigation/types';
 export interface LFocusable {
   onFocus(): void;
   onBlur(): void;
+  /**
+   * @param repeat whether the key is being held down and this is an auto-repeated press
+   */
   handleDirection?(direction: Direction, repeat: boolean): boolean;
+  /**
+   * A direction key was released.
+   */
+  handleDirectionEnd?(direction: Direction): void;
   handleSelect?(): boolean;
   /**
    * Back pressed while focused. Return `true` to consume it, e.g. to close a panel.
