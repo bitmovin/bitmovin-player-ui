@@ -38,6 +38,14 @@ export interface LightningUIConfig {
    * Default: false
    */
   showFps?: boolean;
+  /**
+   * Paints CEA-608 caption rows on character by character instead of showing them at once. The player delivers rows
+   * complete, so the reveal follows this rate rather than the broadcast's own timing. `true` uses 30 characters per
+   * second, half the CEA-608 maximum data rate, so the effect stays visible.
+   *
+   * Default: false
+   */
+  captionPaintOn?: boolean | { charactersPerSecond: number };
 }
 
 /**
@@ -71,7 +79,7 @@ export class LightningUIManager {
     // Creation order is paint order: captions above the center indicators, the control bar on top
     this.hugePlayButton = new LHugePlayButton(context, this.stage.root);
     this.bufferingIndicator = new LBufferingIndicator(context, this.stage.root);
-    this.captionOverlay = new LCaptionOverlay(context, this.stage.root);
+    this.captionOverlay = new LCaptionOverlay(context, this.stage.root, getPaintOnRate(config.captionPaintOn));
     this.controlBar = new LControlBar(
       context,
       this.stage.root,
@@ -160,4 +168,11 @@ export class LightningUIManager {
       this.focusManager.popScope();
     }
   }
+}
+
+function getPaintOnRate(option: LightningUIConfig['captionPaintOn']): number | null {
+  if (!option) {
+    return null;
+  }
+  return option === true ? 30 : option.charactersPerSecond;
 }

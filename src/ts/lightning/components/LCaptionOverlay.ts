@@ -2,6 +2,7 @@ import { INode, ITextNode } from '@lightningjs/renderer';
 import { LComponent, LComponentContext } from './LComponent';
 import { ActiveCaptionCue } from '../state/CaptionStore';
 import { APP_WIDTH } from '../LightningStage';
+import { Timeout } from '../../utils/Timeout';
 
 const CEA608_ROWS = 15;
 const CEA608_COLUMNS = 32;
@@ -13,6 +14,7 @@ const ROW_MARGIN_RATIO = 0.2;
 const FONT_TO_BOX_RATIO = 0.75;
 const BOX_PADDING_X = 12;
 const SUBTITLE_LINE_GAP = 8;
+const PAINT_ON_FADE_MS = 120;
 
 interface RenderedCue {
   cue: ActiveCaptionCue;
@@ -22,6 +24,8 @@ interface RenderedCue {
   text: ITextNode | null;
   /** CEA-608: one text node per grid cell, `null` for spaces. */
   cells: (ITextNode | null)[];
+  /** CEA-608: number of leading cells already painted on; the rest wait for the reveal ticker. */
+  revealed: number;
   textWidth: number;
   textHeight: number;
 }
@@ -32,15 +36,27 @@ interface RenderedCue {
  * keeps rows aligned to the grid with any font, also on TVs without a monospace font, and lets an update that adds
  * characters to a row draw only the new ones. Other cues are stacked centered at the bottom. All cues move up while
  * the controls are shown.
+ *
+ * With paint-on enabled, the characters of a CEA-608 row appear one after another at a fixed rate and the caption box
+ * grows with them. The player delivers CEA-608 rows complete, without per-character timing, so this reveals rows the
+ * way a paint-on caption would look rather than at the times the characters were sent.
  */
 export class LCaptionOverlay extends LComponent {
   private readonly rendered = new Map<number, RenderedCue>();
   private width = APP_WIDTH;
   private height = 0;
   private controlsVisible = true;
+  private readonly paintOnTicker: Timeout | null;
 
-  constructor(context: LComponentContext, parent: INode) {
+  /**
+   * @param paintOnCharactersPerSecond reveal rate for CEA-608 characters, or `null` to show rows at once
+   */
+  constructor(context: LComponentContext, parent: INode, paintOnCharactersPerSecond: number | null = null) {
     super(context, { parent });
+    this.paintOnTicker =
+      paintOnCharactersPerSecond > 0
+        ? new Timeout(1000 / paintOnCharactersPerSecond, () => this.revealNextCharacters(), true)
+        : null;
   }
 
   layout(width: number, height: number): void {
@@ -92,6 +108,7 @@ export class LCaptionOverlay extends LComponent {
   }
 
   release(): void {
+    this.paintOnTicker?.clear();
     this.rendered.forEach(entry => entry.root.destroy());
     this.rendered.clear();
     super.release();
@@ -102,7 +119,7 @@ export class LCaptionOverlay extends LComponent {
     const box = this.stage.createNode({ color: this.theme.colorCaptionBackground, parent: root });
 
     if (cue.position) {
-      const entry: RenderedCue = { cue, root, box, text: null, cells: [], textWidth: 0, textHeight: 0 };
+      const entry: RenderedCue = { cue, root, box, text: null, cells: [], revealed: 0, textWidth: 0, textHeight: 0 };
       this.updateCells(entry);
       this.applyTextStyle(entry);
       return entry;
@@ -116,7 +133,7 @@ export class LCaptionOverlay extends LComponent {
       forceLoad: true,
       parent: root,
     });
-    const entry: RenderedCue = { cue, root, box, text, cells: [], textWidth: 0, textHeight: 0 };
+    const entry: RenderedCue = { cue, root, box, text, cells: [], revealed: 0, textWidth: 0, textHeight: 0 };
 
     // The box can only be sized once the text has been laid out
     text.on('loaded', (_target: unknown, payload: { dimensions: { w: number; h: number } }) => {
@@ -146,9 +163,51 @@ export class LCaptionOverlay extends LComponent {
       }
       cell?.destroy();
       cells[i] = wanted === null ? null : this.createCell(entry, i, wanted);
+      // Changed characters inside the painted part are shown right away; only new characters are painted on
+      if (cells[i] && i >= entry.revealed && this.paintOnTicker) {
+        cells[i].alpha = 0;
+      }
     }
     cells.length = chars.length;
-    entry.textWidth = chars.length * this.getColumnWidth();
+
+    if (!this.paintOnTicker) {
+      entry.revealed = chars.length;
+    } else {
+      entry.revealed = Math.min(entry.revealed, chars.length);
+      if (entry.revealed < chars.length && !this.paintOnTicker.isActive()) {
+        this.paintOnTicker.start();
+      }
+    }
+    entry.textWidth = entry.revealed * this.getColumnWidth();
+  }
+
+  /**
+   * Paints on the next character of every CEA-608 row that still has hidden ones. Spaces are passed over without a
+   * tick of their own, like a decoder that only shows a space once the next character arrives.
+   */
+  private revealNextCharacters(): void {
+    let pending = false;
+
+    this.rendered.forEach(entry => {
+      if (entry.text || entry.revealed >= entry.cells.length) {
+        return;
+      }
+      while (entry.revealed < entry.cells.length && !entry.cells[entry.revealed]) {
+        entry.revealed++;
+      }
+      const cell = entry.cells[entry.revealed];
+      if (cell) {
+        cell.animate({ alpha: 1 }, { duration: PAINT_ON_FADE_MS, stopMethod: false }).start();
+        entry.revealed++;
+      }
+      entry.textWidth = entry.revealed * this.getColumnWidth();
+      pending = pending || entry.revealed < entry.cells.length;
+    });
+
+    if (!pending) {
+      this.paintOnTicker.clear();
+    }
+    this.positionAll();
   }
 
   private createCell(entry: RenderedCue, index: number, char: string): ITextNode {
@@ -181,7 +240,7 @@ export class LCaptionOverlay extends LComponent {
 
     if (!entry.text) {
       entry.cells.forEach((cell, index) => cell && this.applyCellStyle(cell, index));
-      entry.textWidth = entry.cells.length * this.getColumnWidth();
+      entry.textWidth = entry.revealed * this.getColumnWidth();
       return;
     }
 
