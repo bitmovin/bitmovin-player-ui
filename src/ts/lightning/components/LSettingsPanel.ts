@@ -72,6 +72,13 @@ export class LSettingsPanel extends LComponent {
   }
 
   /**
+   * Whether there is anything to choose from. Players can report no subtitle and no audio tracks for a stream.
+   */
+  get hasEntries(): boolean {
+    return this.items.length > 0;
+  }
+
+  /**
    * Focusable entries, one per row.
    */
   get focusRows(): LFocusable[][] {

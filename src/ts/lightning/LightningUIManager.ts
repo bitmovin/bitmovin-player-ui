@@ -136,6 +136,7 @@ export class LightningUIManager {
         this.bufferingIndicator.update(state);
         this.visibility.update(state);
         this.settingsPanel.update(state);
+        this.updateSettingsAvailability();
       }),
       this.captionStore.subscribe(cues => this.captionOverlay.setCues(cues)),
     ];
@@ -156,8 +157,20 @@ export class LightningUIManager {
     this.stage.release();
   }
 
+  /**
+   * Hides the settings button while the panel has no entries, because an empty panel would take the focus without
+   * showing anything to move it to.
+   */
+  private updateSettingsAvailability(): void {
+    const hasEntries = this.settingsPanel.hasEntries;
+    this.controlBar.settingsButton.setAvailable(hasEntries);
+    if (!hasEntries) {
+      this.setSettingsOpen(false);
+    }
+  }
+
   private setSettingsOpen(open: boolean): void {
-    if (open === this.settingsPanel.isOpen) {
+    if (open === this.settingsPanel.isOpen || (open && !this.settingsPanel.hasEntries)) {
       return;
     }
     this.settingsPanel.setOpen(open);
