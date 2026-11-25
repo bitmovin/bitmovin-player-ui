@@ -78,6 +78,31 @@ module.exports = (env, { mode }) => {
           exclude: /node_modules/,
         },
         {
+          // The Lightning renderer ships modern JavaScript (optional chaining, class fields, async functions) that TV
+          // browsers before Chrome 80 cannot parse. Compile it down to ES2016, which keeps classes and arrow functions
+          // that webOS 2018 (Chrome 53) supports.
+          test: /\.js$/,
+          include: /node_modules[\\/]@lightningjs[\\/]renderer[\\/]/,
+          use: [
+            {
+              loader: 'ts-loader',
+              options: {
+                instance: 'lightning-renderer',
+                transpileOnly: true,
+                // Keep ES modules for webpack; with an ES module target TypeScript would otherwise fall back to the
+                // 'classic' resolution, which the repo's resolveJsonModule setting rejects
+                compilerOptions: {
+                  allowJs: true,
+                  target: 'ES2016',
+                  module: 'ESNext',
+                  moduleResolution: 'bundler',
+                  sourceMap: false,
+                },
+              },
+            },
+          ],
+        },
+        {
           test: /\.svg$/i,
           type: 'asset/inline',
         },

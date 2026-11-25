@@ -26,7 +26,7 @@ export const APP_HEIGHT = 1080;
 export class LightningStage {
   private readonly renderer: RendererMain;
   private readonly wrapper: HTMLDivElement;
-  private readonly resizeObserver: ResizeObserver;
+  private readonly resizeObserver: ResizeObserver | null;
   private readonly resizeListeners: ((width: number, height: number) => void)[] = [];
 
   /**
@@ -40,7 +40,7 @@ export class LightningStage {
     this.wrapper = document.createElement('div');
     this.wrapper.className = 'bmpui-lightning-stage';
     // The overlay must not swallow pointer input meant for the player until the UI handles pointers itself
-    this.wrapper.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;';
+    this.wrapper.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:1;';
     container.appendChild(this.wrapper);
 
     const { width, height } = container.getBoundingClientRect();
@@ -64,8 +64,15 @@ export class LightningStage {
     );
     this.renderer.stage.shManager.registerShaderType('Rounded', Rounded);
 
-    this.resizeObserver = new ResizeObserver(() => this.handleResize());
-    this.resizeObserver.observe(container);
+    // ResizeObserver needs Chromium 64; older TV browsers only learn about window size changes, which also covers
+    // fullscreen there because the player fills the window
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(container);
+    } else {
+      this.resizeObserver = null;
+      window.addEventListener('resize', this.handleResize);
+    }
   }
 
   get root(): INode {
@@ -120,13 +127,14 @@ export class LightningStage {
   }
 
   release(): void {
-    this.resizeObserver.disconnect();
+    this.resizeObserver?.disconnect();
+    window.removeEventListener('resize', this.handleResize);
     this.resizeListeners.length = 0;
     this.renderer.close();
     this.wrapper.remove();
   }
 
-  private handleResize(): void {
+  private readonly handleResize = (): void => {
     const { width, height } = this.wrapper.parentElement.getBoundingClientRect();
     if (width === 0 || height === 0) {
       return;
@@ -136,5 +144,5 @@ export class LightningStage {
     const appHeight = Math.round(height / ratio);
     this.renderer.setOptions({ deviceLogicalPixelRatio: ratio, appHeight });
     this.resizeListeners.forEach(listener => listener(APP_WIDTH, appHeight));
-  }
+  };
 }
