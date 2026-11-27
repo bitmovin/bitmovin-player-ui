@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Seek preview above the seek bar disappearing as soon as the pointer left the seek bar, and not being dismissible. It now stays visible, and the controls no longer auto-hide, while the pointer is on the seek bar or on the preview, so magnified content and long chapter titles can be read. It can be dismissed with Escape, e.g. when it covers subtitles.
 
+## [4.24.1] - 2026-11-26
+
+### Fixed
+
+- Seek bar thumbnail preview getting stuck away from the cursor after the player moved on the page without changing size, e.g. a centered player with a maximum width when the window is enlarged.
+
 ## [4.24.0] - 2026-11-19
 
 ### Added
