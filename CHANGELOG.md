@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Keyboard focus getting lost when the settings panel or the context menu closes. Focus now returns to the control that opened it, and going back from a settings sub-page focuses the item that opened the sub-page. The context menu now also moves focus to its first item when it opens.
 - Tab leaving the player from the last settings panel item. Tab and Shift+Tab now leave the panel towards the controls around the Settings button and close the panel.
 
+## [4.24.1] - 2026-11-26
+
+### Fixed
+
+- Seek bar thumbnail preview getting stuck away from the cursor after the player moved on the page without changing size, e.g. a centered player with a maximum width when the window is enlarged.
+
 ## [4.24.0] - 2026-11-19
 
 ### Added
