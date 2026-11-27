@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Settings menus and the context menu only being navigable with Tab although they are exposed as ARIA menus. Arrow Up/Down now move between the menu items and wrap around, and Home/End jump to the first and last item. Unlike the ARIA menu pattern, Tab still moves through the items as before. On TV, remote navigation is unchanged, and Home/End move the remote focus.
 - Title rows of settings sub-pages and TV list boxes being announced as menu items. The title now names the menu instead, and the back and reset buttons in that row are exposed as menu items. The settings menu is named after the Settings button, the context menu no longer nests a menu inside a menu, and select options no longer claim to open a popup.
 
+## [4.24.1] - 2026-11-26
+
+### Fixed
+
+- Seek bar thumbnail preview getting stuck away from the cursor after the player moved on the page without changing size, e.g. a centered player with a maximum width when the window is enlarged.
+
 ## [4.24.0] - 2026-11-19
 
 ### Added
