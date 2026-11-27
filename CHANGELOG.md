@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Controls auto-hiding while keyboard focus is inside the control bar, title bar or settings panel, which made the focused control and its focus indicator invisible. They now stay shown until focus leaves them. UIs with spatial navigation, such as the TV layouts, keep hiding as before, because focus never leaves the UI there.
 - Settings panel closing itself while the pointer rests on it, or while keyboard focus is inside it and the pointer moves. `SettingsPanelConfig.hideDelay` now only elapses while the panel is neither hovered nor keyboard-focused.
 
+## [4.24.1] - 2026-11-26
+
+### Fixed
+
+- Seek bar thumbnail preview getting stuck away from the cursor after the player moved on the page without changing size, e.g. a centered player with a maximum width when the window is enlarged.
+
 ## [4.24.0] - 2026-11-19
 
 ### Added
