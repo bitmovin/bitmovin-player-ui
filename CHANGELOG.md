@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Untranslated vocabulary entries: the German name of the player, the German, Spanish and Portuguese names of the eco mode, and the Spanish `off` and `auto` options and subtitle font family names.
 
+## [4.24.1] - 2026-11-26
+
+### Fixed
+
+- Seek bar thumbnail preview getting stuck away from the cursor after the player moved on the page without changing size, e.g. a centered player with a maximum width when the window is enlarged.
+
 ## [4.24.0] - 2026-11-19
 
 ### Added
