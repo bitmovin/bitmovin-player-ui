@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 - Animated TV noise behind the error message running until a new source is loaded. It now stops after 5 seconds and is shown as a still image when the user prefers reduced motion, so moving content no longer distracts users with attention or vestibular disorders.
 
+## [4.24.1] - 2026-11-26
+
+### Fixed
+
+- Seek bar thumbnail preview getting stuck away from the cursor after the player moved on the page without changing size, e.g. a centered player with a maximum width when the window is enlarged.
+
 ## [4.24.0] - 2026-11-19
 
 ### Added
