@@ -67,6 +67,10 @@ $pause-ad-status-row-height: calc(#{$font-size} * 3);
     flex-wrap: wrap;
     font-size: $font-size;
     justify-content: flex-end;
+    // The duplicate is the fallback for browsers without `max()`, e.g. Chromium < 79 on older webOS and Tizen TVs,
+    // which drop the declaration below it. Without it, the dismiss button touches the right edge.
+    // sass-lint:disable-block no-duplicate-properties
+    padding: 0.5em 1em 0 0.5em;
     padding: safe-area-max(0.5em, top) safe-area-max(1em, right) 0 safe-area-max(0.5em, left);
   }
 }

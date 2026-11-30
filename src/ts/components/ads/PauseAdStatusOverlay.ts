@@ -96,7 +96,11 @@ export class PauseAdStatusOverlay extends Container<ContainerConfig> {
     this.clickThroughButton = new Button({
       cssClass: 'ui-button-pause-ad-click-through',
       text: i18n.getLocalizer('ads.learnMore'),
-      ariaLabel: i18n.getLocalizer('ads.learnMore.newTab'),
+      // Built from the visible label, so that the name still contains it when an integrator changes `ads.learnMore`
+      ariaLabel: () =>
+        i18n.getLocalizer('ads.learnMore.newTab', {
+          label: i18n.performLocalization(i18n.getLocalizer('ads.learnMore')),
+        })(),
       buttonStyle: ButtonStyle.Text,
       hidden: true,
       acceptsTouchWithUiHidden: true,
@@ -140,9 +144,11 @@ export class PauseAdStatusOverlay extends Container<ContainerConfig> {
 
     // Buttons only update their visible text on a language change. The accessible name has to follow, so that it
     // still contains the visible text, e.g. for speech input users.
-    if (this.clickThroughButton.hasDomElement()) {
-      this.clickThroughButton.setAriaLabel(this.clickThroughButton.getConfig().ariaLabel);
-    }
+    [this.clickThroughButton, this.dismissButton].forEach(button => {
+      if (button.hasDomElement()) {
+        button.setAriaLabel(button.getConfig().ariaLabel);
+      }
+    });
   }
 
   release(): void {

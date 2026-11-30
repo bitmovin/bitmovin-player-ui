@@ -49,7 +49,7 @@
   "ads.skippableIn": "Überspringen in {remainingTime}",
   "ads.adNumberOfTotal": "Anzeige {activeAdIndex} von {totalAdsCount}",
   "ads.learnMore": "Mehr erfahren",
-  "ads.learnMore.newTab": "Mehr erfahren, öffnet in einem neuen Tab",
+  "ads.learnMore.newTab": "{label}, öffnet in einem neuen Tab",
   "ad": "Anzeige",
   "settings": "Einstellungen",
   "fullscreen": "Vollbild",

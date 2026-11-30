@@ -163,3 +163,23 @@ for (const withoutCssMax of [false, true]) {
     }
   });
 }
+
+// Without the fallback, engines without CSS `max()` drop the row padding and Close touches the right edge.
+for (const withoutCssMax of [false, true]) {
+  for (const factory of ['default', 'tv'] as const) {
+    const engine = withoutCssMax ? ', on an engine without CSS max()' : '';
+
+    test(`Close keeps a gap to the right edge in ${factory}${engine}`, async ({ page }) => {
+      const ui = await mountUi(page, { factory, live: false, withoutCssMax });
+      await ui.player.startPauseAd();
+      const close = page.getByRole('button', { name: 'Close', exact: true });
+      await expect(close).toBeVisible();
+
+      const closeBounds = (await close.boundingBox())!;
+      const playerBounds = (await page.locator('#player').boundingBox())!;
+      const gap = playerBounds.x + playerBounds.width - (closeBounds.x + closeBounds.width);
+
+      expect(gap, 'the status row keeps its right padding').toBeGreaterThanOrEqual(8);
+    });
+  }
+}

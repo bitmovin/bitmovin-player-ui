@@ -200,20 +200,36 @@ describe('PauseAdStatusOverlay', () => {
       expect(windowOpen).not.toHaveBeenCalled();
     });
 
-    it('should update its accessible name together with its text when the language changes', () => {
-      // The DOM is mocked in this spec, so the visible text update of all buttons is skipped here.
-      const setTextSpy = jest.spyOn(Button.prototype, 'setText').mockImplementation(() => undefined);
-      const button = getClickThroughButton();
-      jest.spyOn(button, 'hasDomElement').mockReturnValue(true);
-      const setAriaLabelSpy = jest.spyOn(button, 'setAriaLabel').mockImplementation(() => undefined);
+    it.each([
+      ['click-through', () => getClickThroughButton(), 'Mehr erfahren, öffnet in einem neuen Tab'],
+      ['dismiss', () => getDismissButton(), 'Schließen'],
+    ])(
+      'should update the accessible name of the %s button together with its text when the language changes',
+      (_, getButton, expectedName) => {
+        // The DOM is mocked in this spec, so the visible text update of all buttons is skipped here.
+        const setTextSpy = jest.spyOn(Button.prototype, 'setText').mockImplementation(() => undefined);
+        const button = getButton();
+        jest.spyOn(button, 'hasDomElement').mockReturnValue(true);
+        const setAriaLabelSpy = jest.spyOn(button, 'setAriaLabel').mockImplementation(() => undefined);
 
-      i18n.setLanguage('de');
+        i18n.setLanguage('de');
 
-      expect(setAriaLabelSpy).toHaveBeenCalledTimes(1);
-      expect(i18n.performLocalization(setAriaLabelSpy.mock.calls[0][0])).toBe(
-        'Mehr erfahren, öffnet in einem neuen Tab',
-      );
-      setTextSpy.mockRestore();
+        expect(setAriaLabelSpy).toHaveBeenCalledTimes(1);
+        expect(i18n.performLocalization(setAriaLabelSpy.mock.calls[0][0])).toBe(expectedName);
+        setTextSpy.mockRestore();
+      },
+    );
+
+    it('should keep a custom visible label in its accessible name', () => {
+      i18n.setConfig({
+        language: 'en',
+        vocabularies: { ...defaultVocabularies, en: { ...defaultVocabularies.en, 'ads.learnMore': 'Visit shop' } },
+      });
+
+      const config = getClickThroughButton().getConfig();
+
+      expect(i18n.performLocalization(config.text)).toBe('Visit shop');
+      expect(i18n.performLocalization(config.ariaLabel)).toBe('Visit shop, opens in a new tab');
     });
 
     it('should neither open nor report a javascript: click-through when activated', () => {
