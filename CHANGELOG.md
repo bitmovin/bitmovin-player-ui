@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Learn more` button on pause ads with a click-through destination, so keyboard, screen reader, and TV remote users can open the advertiser's page in a new tab. The button is reachable through the TV pause-ad navigation group. In narrow players or with long translations, the pause-ad badge and buttons wrap onto further rows instead of overlapping, and the title-bar actions move below all of these rows. New localization keys: `ads.learnMore` for the visible text, and `ads.learnMore.newTab` for the accessible name, where `{label}` stands for the visible text.
+
+### Changed
+
+- `ClickOverlay` and `Watermark` URLs open the same way as ad click-throughs: only http and https URLs, without access to the player page and without a referrer. Other URLs are ignored, e.g. `mailto:` and `tel:`, or relative URLs in an app loaded from `file://`.
+
 ### Fixed
 
+- Ad click-throughs only open http and https URLs, without giving the advertiser page access to the player page. The opened page no longer receives the player page as referrer.
+- The pause-ad badge and dismiss button overlapping in the top-left corner on older TVs (e.g. webOS and Tizen 2017 to 2020).
+- The UI throwing an error when a custom translation leaves out the placeholders of its key, e.g. `{castDeviceName}` in `playingOn` or `{value}` in `percent`.
 - Animated TV noise behind the error message running until a new source is loaded. It now stops after 5 seconds and is shown as a still image when the user prefers reduced motion, so moving content no longer distracts users with attention or vestibular disorders.
 
 ## [4.24.1] - 2026-11-26
