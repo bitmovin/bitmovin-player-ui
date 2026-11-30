@@ -30,6 +30,12 @@ export class TvNoiseCanvas extends Component<ComponentConfig> {
   private frameUpdateHandlerId: number;
   private animationEndTime: number;
 
+  private readonly onScheduledFrame = (): void => {
+    if (!this.hasAnimationEnded()) {
+      this.renderFrame();
+    }
+  };
+
   constructor(config: ComponentConfig = {}) {
     super(config);
 
@@ -71,7 +77,6 @@ export class TvNoiseCanvas extends Component<ComponentConfig> {
     } else {
       clearTimeout(this.frameUpdateHandlerId);
     }
-    this.frameUpdateHandlerId = undefined;
   }
 
   release(): void {
@@ -86,14 +91,6 @@ export class TvNoiseCanvas extends Component<ComponentConfig> {
 
   private renderFrame(): void {
     // This code has been copied from the player controls.js and simplified
-
-    // The first frame is always rendered. Later frames are only rendered before the animation has ended, also when
-    // their callback was scheduled before but runs after the end (e.g. when the browser delayed it).
-    const isFirstFrame = this.lastFrameUpdate === 0;
-    if (!isFirstFrame && this.hasAnimationEnded()) {
-      this.frameUpdateHandlerId = undefined;
-      return;
-    }
 
     if (this.lastFrameUpdate + this.frameInterval > new Date().getTime()) {
       // It's too early to render the next frame
@@ -139,16 +136,10 @@ export class TvNoiseCanvas extends Component<ComponentConfig> {
   }
 
   private scheduleNextRender(): void {
-    if (this.hasAnimationEnded()) {
-      // Stop animating and leave the last rendered frame visible
-      this.frameUpdateHandlerId = undefined;
-      return;
-    }
-
     if (this.useAnimationFrame) {
-      this.frameUpdateHandlerId = window.requestAnimationFrame(this.renderFrame.bind(this));
+      this.frameUpdateHandlerId = window.requestAnimationFrame(this.onScheduledFrame);
     } else {
-      this.frameUpdateHandlerId = window.setTimeout(this.renderFrame.bind(this), this.frameInterval);
+      this.frameUpdateHandlerId = window.setTimeout(this.onScheduledFrame, this.frameInterval);
     }
   }
 }
