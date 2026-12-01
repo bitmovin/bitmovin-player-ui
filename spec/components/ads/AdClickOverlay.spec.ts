@@ -43,6 +43,24 @@ describe('AdClickOverlay', () => {
     expectHiddenFromKeyboardAndAssistiveTechnology();
   });
 
+  it.each(['javascript:alert(1)', 'data:text/html,ad', '   '])(
+    'should stay hidden from keyboard and assistive technology when the click-through URL %p cannot be opened',
+    clickThroughUrl => {
+      playerMock.eventEmitter.fireAdStartedEvent({ clickThroughUrl });
+
+      expectHiddenFromKeyboardAndAssistiveTechnology();
+    },
+  );
+
+  it('should keep a pointer press from focusing the overlay when the click-through URL cannot be opened', () => {
+    playerMock.eventEmitter.fireAdStartedEvent({ clickThroughUrl: 'javascript:alert(1)' });
+    const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+
+    getElement().dispatchEvent(mousedown);
+
+    expect(mousedown.defaultPrevented).toBe(true);
+  });
+
   it.each`
     event           | fireEvent
     ${'AdFinished'} | ${() => playerMock.eventEmitter.fireEvent({ timestamp: Date.now(), type: playerMock.exports.PlayerEvent.AdFinished })}

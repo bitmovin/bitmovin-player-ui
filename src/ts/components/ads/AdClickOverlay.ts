@@ -3,6 +3,7 @@ import { UIInstanceManager } from '../../UIManager';
 import { Ad, AdEvent, PlayerAPI } from 'bitmovin-player';
 import { i18n } from '../../localization/i18n';
 import { DOM } from '../../DOM';
+import { ClickThroughUtils } from '../../utils/ClickThroughUtils';
 
 /**
  * A simple click capture overlay for clickThroughUrls of ads.
@@ -34,7 +35,7 @@ export class AdClickOverlay extends ClickOverlay {
     // Without a click-through URL the overlay is hidden from keyboard and assistive technologies. Like the pause ad
     // click catcher, keep a pointer press from focusing it. The click that pauses the ad still arrives.
     element.on('mousedown', event => {
-      if (!this.getUrl()) {
+      if (!this.hasClickThrough()) {
         event.preventDefault();
       }
     });
@@ -44,9 +45,9 @@ export class AdClickOverlay extends ClickOverlay {
   setUrl(url: string): void {
     super.setUrl(url);
 
-    // Without a click-through URL there is nothing to open, so keep the overlay out of the tab order and hide it from
-    // assistive technologies. Pointer input still reaches it.
-    const hasClickThrough = Boolean(this.getUrl());
+    // Without a click-through URL that can be opened, there is nothing to open, so keep the overlay out of the tab order
+    // and hide it from assistive technologies. Pointer input still reaches it.
+    const hasClickThrough = this.hasClickThrough();
     if (!hasClickThrough) {
       this.moveFocusAway();
     }
@@ -61,6 +62,14 @@ export class AdClickOverlay extends ClickOverlay {
     } else {
       element.attr('aria-hidden', 'true');
     }
+  }
+
+  /**
+   * Whether the overlay has a click-through URL that it opens. URLs that {@link ClickThroughUtils.open} refuses, such as
+   * `javascript:` URLs, don't count.
+   */
+  private hasClickThrough(): boolean {
+    return ClickThroughUtils.getSafeUrl(this.getUrl()) != null;
   }
 
   /**
