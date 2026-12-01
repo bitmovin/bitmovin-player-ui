@@ -86,6 +86,14 @@ describe('Localization', () => {
       expect(i18n.performLocalization(i18n.getLocalizer('variableTest', { value: 1 }))).toEqual('1');
     });
 
+    it('should return a custom translation without placeholders unchanged', () => {
+      i18n.setConfig({ ...defaultConfig, vocabularies: { en: { 'ads.learnMore.newTab': 'Visit the shop' } } });
+
+      expect(i18n.performLocalization(i18n.getLocalizer('ads.learnMore.newTab', { label: 'ignored' }))).toEqual(
+        'Visit the shop',
+      );
+    });
+
     const liveActionLabelCases = Object.keys(defaultVocabularies)
       .map(language => ['live.atLiveEdge', 'live.jumpToLiveEdge'].map(key => ({ language, key })))
       .reduce<{ language: string; key: string }[]>((allCases, cases) => allCases.concat(cases), []);

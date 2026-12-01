@@ -9,10 +9,19 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
+- `Learn more` button on pause ads with a click-through destination, so keyboard, screen reader, and TV remote users can open the advertiser's page in a new tab. The button is reachable through the TV pause-ad navigation group. In narrow players or with long translations, the pause-ad badge and buttons wrap onto further rows instead of overlapping, and the title-bar actions move below all of these rows. New localization keys: `ads.learnMore` for the visible text, and `ads.learnMore.newTab` for the accessible name, where `{label}` stands for the visible text.
 - `SettingsPanel.setOpener()` and `SettingsPanel.getOpener()` to set the control that keyboard focus returns to when the panel closes. `SettingsToggleButton` sets itself as the opener.
+
+### Changed
+
+- `ClickOverlay` and `Watermark` URLs open the same way as ad click-throughs: only http and https URLs, without access to the player page and without a referrer. Other URLs are ignored, e.g. `mailto:` and `tel:`, or relative URLs in an app loaded from `file://`.
 
 ### Fixed
 
+- Ad click-throughs only open http and https URLs, without giving the advertiser page access to the player page. The opened page no longer receives the player page as referrer.
+- The pause-ad badge and dismiss button overlapping in the top-left corner on older TVs (e.g. webOS and Tizen 2017 to 2020).
+- The UI throwing an error when a custom translation leaves out the placeholders of its key, e.g. `{castDeviceName}` in `playingOn` or `{value}` in `percent`.
+- Animated TV noise behind the error message running until a new source is loaded. It now stops after 5 seconds and is shown as a still image when the user prefers reduced motion, so moving content no longer distracts users with attention or vestibular disorders.
 - Keyboard focus getting lost when the settings panel or the context menu closes. Focus now returns to the control that opened it, and going back from a settings sub-page focuses the item that opened the sub-page. The context menu now also moves focus to its first item when it opens.
 - Tab leaving the player from the last settings panel item. Tab and Shift+Tab now leave the panel towards the controls around the Settings button and close the panel.
 
