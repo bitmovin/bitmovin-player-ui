@@ -49,6 +49,8 @@
   "ads.skippableIn": "Passer l'annonce dans {remainingTime}",
   "ads.adNumberOfTotal": "Annonce {activeAdIndex} sur {totalAdsCount}",
   "ads.clickThrough": "En savoir plus sur cette publicité, s'ouvre dans un nouvel onglet",
+  "ads.learnMore": "En savoir plus",
+  "ads.learnMore.newTab": "{label}, s'ouvre dans un nouvel onglet",
   "ad": "Annonce",
   "settings": "Réglages",
   "fullscreen": "Plein écran",

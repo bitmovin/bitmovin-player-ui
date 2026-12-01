@@ -49,6 +49,8 @@
   "ads.skippableIn": "Saltar anuncio en {remainingTime}",
   "ads.adNumberOfTotal": "Anuncio {activeAdIndex} de {totalAdsCount}",
   "ads.clickThrough": "Más información sobre este anuncio, se abre en una nueva pestaña",
+  "ads.learnMore": "Más información",
+  "ads.learnMore.newTab": "{label}, se abre en una pestaña nueva",
   "ad": "Anuncio",
   "settings": "Configuración",
   "fullscreen": "Pantalla Completa",

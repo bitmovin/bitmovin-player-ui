@@ -96,6 +96,8 @@ export interface Vocabulary {
   'ads.skippableIn': string;
   'ads.adNumberOfTotal': string;
   'ads.clickThrough': string;
+  'ads.learnMore': string;
+  'ads.learnMore.newTab': string;
   ad: string;
   pictureInPicture: string;
   appleAirplay: string;
@@ -254,7 +256,8 @@ export class I18n {
 
   private replaceVariableWithPlaceholderIfExists(text: string, config: any) {
     const matches = text.match(new RegExp('{[a-zA-Z0-9]+}', 'g'));
-    if (matches.length === 0) {
+    // `match` returns null, not an empty array, when a translation uses none of the variables.
+    if (matches == null) {
       return text;
     }
 

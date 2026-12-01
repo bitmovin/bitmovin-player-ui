@@ -49,6 +49,8 @@
   "ads.skippableIn": "Ignorar anúncio em {remainingTime}",
   "ads.adNumberOfTotal": "Anúncio {activeAdIndex} de {totalAdsCount}",
   "ads.clickThrough": "Saber mais sobre este anúncio, abre num novo separador",
+  "ads.learnMore": "Saiba mais",
+  "ads.learnMore.newTab": "{label}, abre num novo separador",
   "ad": "Anúncio",
   "settings": "Definições",
   "fullscreen": "Ecrã inteiro",

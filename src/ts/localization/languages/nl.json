@@ -49,6 +49,8 @@
   "ads.skippableIn": "Advertentie overslaan over {remainingTime}",
   "ads.adNumberOfTotal": "Advertentie {activeAdIndex} van {totalAdsCount}",
   "ads.clickThrough": "Meer informatie over deze advertentie, opent in een nieuw tabblad",
+  "ads.learnMore": "Meer informatie",
+  "ads.learnMore.newTab": "{label}, opent in een nieuw tabblad",
   "ad": "Advertentie",
   "settings": "Instellingen",
   "fullscreen": "Volledig scherm",
