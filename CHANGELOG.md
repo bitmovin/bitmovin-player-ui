@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - `Learn more` button on pause ads with a click-through destination, so keyboard, screen reader, and TV remote users can open the advertiser's page in a new tab. The button is reachable through the TV pause-ad navigation group. In narrow players or with long translations, the pause-ad badge and buttons wrap onto further rows instead of overlapping, and the title-bar actions move below all of these rows. New localization keys: `ads.learnMore` for the visible text, and `ads.learnMore.newTab` for the accessible name, where `{label}` stands for the visible text.
+- `ads.clickThrough`, `settings.page.back`, `subtitle.image` and `watermarkLink.bitmovin` localization keys for the new accessible names, in all six languages.
 
 ### Changed
 
 - `ClickOverlay` and `Watermark` URLs open the same way as ad click-throughs: only http and https URLs, without access to the player page and without a referrer. Other URLs are ignored, e.g. `mailto:` and `tel:`, or relative URLs in an app loaded from `file://`.
+- Spatial navigation no longer focuses, restores or activates a component that can't take the focus, e.g. a hidden one or the ad click-through overlay without a URL. Visible native form fields such as a `SelectBox` stay reachable.
 
 ### Fixed
 
@@ -21,6 +23,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The pause-ad badge and dismiss button overlapping in the top-left corner on older TVs (e.g. webOS and Tizen 2017 to 2020).
 - The UI throwing an error when a custom translation leaves out the placeholders of its key, e.g. `{castDeviceName}` in `playingOn` or `{value}` in `percent`.
 - Animated TV noise behind the error message running until a new source is loaded. It now stops after 5 seconds and is shown as a still image when the user prefers reduced motion, so moving content no longer distracts users with attention or vestibular disorders.
+- The ad click-through overlay having no accessible name, and staying focusable while the ad has no click-through URL that can be opened, e.g. none or a `javascript:` URL. Without one, it is now hidden from screen readers and can't be focused by keyboard, pointer or TV navigation. A click still pauses the ad.
+- The subtitle and audio track list buttons of the TV UI being announced as "Settings". A `SettingsToggleButton` is now named after its `ariaLabel` or text, and `onAriaLabel` and `offAriaLabel` only apply to their own state.
+- The subtitle "Options" button being named "Subtitles", and back buttons of settings sub-pages being named only after the page. Their names now match the visible label, also after a UI language change.
+- The Eco Mode toggle being named after its raw localization key, and the watermark being named "Link to Homepage". The watermark keeps a name set through `setAriaLabel()` when its URL changes.
+- The buffering indicator dots being exposed to screen readers, and image subtitles having no text alternative. Image subtitles now use the cue text, or "Subtitle image" when the source provides none.
 
 ## [4.24.1] - 2026-11-26
 
