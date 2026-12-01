@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The pause-ad badge and dismiss button overlapping in the top-left corner on older TVs (e.g. webOS and Tizen 2017 to 2020).
 - The UI throwing an error when a custom translation leaves out the placeholders of its key, e.g. `{castDeviceName}` in `playingOn` or `{value}` in `percent`.
 - Animated TV noise behind the error message running until a new source is loaded. It now stops after 5 seconds and is shown as a still image when the user prefers reduced motion, so moving content no longer distracts users with attention or vestibular disorders.
+- Disabled controls not being announced as unavailable by screen readers. Disabled components now set `aria-disabled="true"`, e.g. the ad skip button during its countdown, and disabled buttons stay focusable but no longer activate from the keyboard. The seek bar is disabled while a linear ad is playing, and a disabled seek bar no longer starts a seek from keyboard or pointer input but stays focusable.
 
 ## [4.24.1] - 2026-11-26
 
