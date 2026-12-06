@@ -58,8 +58,9 @@ export class LightningStage {
         clearColor: 0x00000000,
         renderEngine: WebGlRenderer,
         fontEngines: [CanvasTextRenderer],
-        // Load images on the main thread. Image workers request images with XHR, which current desktop browsers can
-        // block for cross-origin thumbnail sprites that load fine from the page itself
+        // Load images on the main thread: with image workers, cross-origin thumbnail sprites failed to load in desktop
+        // Chrome. Either way the renderer fetches images itself and WebGL can only use cross-origin images served with
+        // CORS headers, unlike the HTML UI's CSS background thumbnails.
         numImageWorkers: 0,
       },
       this.wrapper,
