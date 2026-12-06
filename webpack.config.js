@@ -22,6 +22,8 @@ const outputnames = {
 
 const globalNamespaceArray = outputnames.globalNamespace.split('.');
 
+const LIGHTNING_MODULE_PATTERN = /[\\/](src[\\/]ts[\\/]lightning|node_modules[\\/]@lightningjs)[\\/]/;
+
 module.exports = (env, { mode }) => {
   return {
     entry: {
@@ -73,6 +75,13 @@ module.exports = (env, { mode }) => {
           use: [
             {
               loader: 'ts-loader',
+              options: {
+                // The npm package's typings come from `tsc` in CreateUiFrameworkFilesPlugin, which only follows
+                // main.ts. Declarations from ts-loader would also cover the Lightning entry and ship as orphan typings.
+                compilerOptions: {
+                  declaration: false,
+                },
+              },
             },
           ],
           exclude: /node_modules/,
@@ -164,6 +173,35 @@ module.exports = (env, { mode }) => {
         inject: false,
         minify: false,
       }),
+      {
+        // The Lightning UI is a separate, opt-in bundle. Fail the build if any of its code, or the renderer, ends up
+        // in the main bundle, e.g. through an import from the HTML UI.
+        apply: compiler => {
+          compiler.hooks.thisCompilation.tap('LightningIsolationPlugin', compilation => {
+            compilation.hooks.afterSeal.tap('LightningIsolationPlugin', () => {
+              const entrypoint = compilation.entrypoints.get(outputnames.filename);
+              const leaked = new Set();
+              for (const chunk of entrypoint.chunks.flatMap(chunk => [...chunk.getAllReferencedChunks()])) {
+                for (const module of compilation.chunkGraph.getChunkModulesIterable(chunk)) {
+                  // Production builds concatenate modules, which hides the inner ones behind the root module
+                  for (const inner of module.modules || [module]) {
+                    if (inner.resource && LIGHTNING_MODULE_PATTERN.test(inner.resource)) {
+                      leaked.add(path.relative(__dirname, inner.resource));
+                    }
+                  }
+                }
+              }
+              if (leaked.size > 0) {
+                compilation.errors.push(
+                  new compiler.webpack.WebpackError(
+                    `The ${outputnames.filename} bundle must not contain Lightning UI code:\n  ${[...leaked].join('\n  ')}`,
+                  ),
+                );
+              }
+            });
+          });
+        },
+      },
       {
         apply: compiler => {
           const isDevServer = process.env.WEBPACK_SERVE;
