@@ -331,6 +331,22 @@ describe('FocusManager', () => {
     expect(panelSecond.focused).toBe(false);
   });
 
+  it('replaces a pushed scope without blurring the previous, already released entries', () => {
+    const settings = focusable();
+    const oldEntry = focusable();
+    const newEntry = focusable();
+    manager = new FocusManager([[settings]], settings);
+    manager.handleInput(Direction.RIGHT);
+    manager.pushScope([[oldEntry]], oldEntry);
+
+    manager.replaceScope([[newEntry]], newEntry);
+
+    expect(oldEntry.onBlur).not.toHaveBeenCalled();
+    expect(newEntry.focused).toBe(true);
+    manager.popScope();
+    expect(settings.focused).toBe(true);
+  });
+
   it('keeps focus hidden in a scope pushed while pointer input hid it', () => {
     const settings = focusable();
     const panelItem = focusable();

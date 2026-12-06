@@ -111,10 +111,7 @@ export class LightningUIManager {
       actions,
       () => this.setSettingsOpen(false),
       // Entries were rebuilt, e.g. a CEA track appeared: move focus to the new entries
-      () => {
-        this.focusManager.popScope();
-        this.focusManager.pushScope(this.settingsPanel.focusRows, this.settingsPanel.initialFocus);
-      },
+      () => this.focusManager.replaceScope(this.settingsPanel.focusRows, this.settingsPanel.initialFocus),
     );
 
     // Created last so it is drawn above everything else

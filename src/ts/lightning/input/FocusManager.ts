@@ -78,6 +78,20 @@ export class FocusManager {
   }
 
   /**
+   * Swaps the innermost nested scope for new rows, e.g. after a panel rebuilt its entries. The previous rows are not
+   * blurred, since they may already be released.
+   */
+  replaceScope(rows: LFocusable[][], initial?: LFocusable): void {
+    if (this.scopes.length < 2) {
+      return;
+    }
+    this.scopes[this.scopes.length - 1] = createScope(rows, initial);
+    if (this.focusVisible) {
+      this.focused?.onFocus();
+    }
+  }
+
+  /**
    * Interceptors run before focus handling, in registration order, and can consume the input.
    */
   addInterceptor(interceptor: KeyInterceptor): void {
