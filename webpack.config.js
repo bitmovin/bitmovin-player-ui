@@ -1,4 +1,6 @@
 const path = require('path');
+const fs = require('fs');
+const webpack = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
@@ -22,6 +24,8 @@ const outputnames = {
 
 const globalNamespaceArray = outputnames.globalNamespace.split('.');
 
+const LIGHTNING_MODULE_PATTERN = /[\\/](src[\\/]ts[\\/]lightning|node_modules[\\/]@lightningjs)[\\/]/;
+
 module.exports = (env, { mode }) => {
   return {
     entry: {
@@ -38,6 +42,19 @@ module.exports = (env, { mode }) => {
         },
       },
       demo: './src/scss/demo.scss',
+      // Experimental Lightning UI, kept out of the main bundle
+      [`${outputnames.filename}-lightning`]: {
+        import: './src/ts/lightning/main.ts',
+        filename: './js/[name].js',
+        library: {
+          type: 'umd',
+          name: {
+            amd: '[name]',
+            commonjs: '[name]',
+            root: [...globalNamespaceArray, 'lightning'],
+          },
+        },
+      },
     },
     devtool: 'source-map',
     module: {
@@ -60,9 +77,41 @@ module.exports = (env, { mode }) => {
           use: [
             {
               loader: 'ts-loader',
+              options: {
+                // The npm package's typings come from `tsc` in CreateUiFrameworkFilesPlugin, which only follows
+                // main.ts. Declarations from ts-loader would also cover the Lightning entry and ship as orphan typings.
+                compilerOptions: {
+                  declaration: false,
+                },
+              },
             },
           ],
           exclude: /node_modules/,
+        },
+        {
+          // The Lightning renderer ships modern JavaScript (optional chaining, class fields, async functions) that TV
+          // browsers before Chrome 80 cannot parse. Compile it down to ES2016, which keeps classes and arrow functions
+          // that webOS 2018 (Chrome 53) supports.
+          test: /\.js$/,
+          include: /node_modules[\\/]@lightningjs[\\/]renderer[\\/]/,
+          use: [
+            {
+              loader: 'ts-loader',
+              options: {
+                instance: 'lightning-renderer',
+                transpileOnly: true,
+                // Keep ES modules for webpack; with an ES module target TypeScript would otherwise fall back to the
+                // 'classic' resolution, which the repo's resolveJsonModule setting rejects
+                compilerOptions: {
+                  allowJs: true,
+                  target: 'ES2016',
+                  module: 'ESNext',
+                  moduleResolution: 'bundler',
+                  sourceMap: false,
+                },
+              },
+            },
+          ],
         },
         {
           test: /\.svg$/i,
@@ -120,13 +169,58 @@ module.exports = (env, { mode }) => {
         inject: false,
         minify: false,
       }),
+      new HtmlWebpackPlugin({
+        template: './src/html/lightning.html',
+        filename: './lightning.html',
+        inject: false,
+        minify: false,
+      }),
+      // The renderer is Apache-2.0 and its NOTICE must ship with it. Minification drops the plain license headers;
+      // Terser extracts this `/*!` banner into the bundle's `.LICENSE.txt` file instead.
+      new webpack.BannerPlugin({
+        include: new RegExp(`${outputnames.filename}-lightning\\.js$`),
+        banner: [
+          '@lightningjs/renderer',
+          fs.readFileSync(path.join(__dirname, 'node_modules/@lightningjs/renderer/NOTICE'), 'utf8').trim(),
+          'Full license text: http://www.apache.org/licenses/LICENSE-2.0',
+        ].join('\n\n'),
+      }),
+      {
+        // The Lightning UI is a separate, opt-in bundle. Fail the build if any of its code, or the renderer, ends up
+        // in the main bundle, e.g. through an import from the HTML UI.
+        apply: compiler => {
+          compiler.hooks.thisCompilation.tap('LightningIsolationPlugin', compilation => {
+            compilation.hooks.afterSeal.tap('LightningIsolationPlugin', () => {
+              const entrypoint = compilation.entrypoints.get(outputnames.filename);
+              const leaked = new Set();
+              for (const chunk of entrypoint.chunks.flatMap(chunk => [...chunk.getAllReferencedChunks()])) {
+                for (const module of compilation.chunkGraph.getChunkModulesIterable(chunk)) {
+                  // Production builds concatenate modules, which hides the inner ones behind the root module
+                  for (const inner of module.modules || [module]) {
+                    if (inner.resource && LIGHTNING_MODULE_PATTERN.test(inner.resource)) {
+                      leaked.add(path.relative(__dirname, inner.resource));
+                    }
+                  }
+                }
+              }
+              if (leaked.size > 0) {
+                compilation.errors.push(
+                  new compiler.webpack.WebpackError(
+                    `The ${outputnames.filename} bundle must not contain Lightning UI code:\n  ${[...leaked].join('\n  ')}`,
+                  ),
+                );
+              }
+            });
+          });
+        },
+      },
       {
         apply: compiler => {
           const isDevServer = process.env.WEBPACK_SERVE;
 
           if (!isDevServer) {
             // Doing this with the webpack-dev-server leads to an endless loop, so this is only done for normal builds
-            compiler.hooks.done.tapAsync('CreateUiFrameworkFilesPlugin', async compilation => {
+            compiler.hooks.done.tapPromise('CreateUiFrameworkFilesPlugin', async () => {
               await createJavascriptUiFrameworkFilesWithReplacedPrefix();
             });
           } else {

@@ -19,6 +19,9 @@ export class VolumeController {
 
   private storedVolume: number;
   private transitionActive = false;
+  private readonly handlePlayerChange = () => {
+    this.onChangedEvent();
+  };
 
   constructor(private readonly player: PlayerAPI) {
     // If player's volume is `0`, `storeVolume` will not store that, therefore assigning the `defaultVolume` to ensure
@@ -26,14 +29,20 @@ export class VolumeController {
     this.storedVolume = VolumeController.defaultVolume;
     this.storeVolume();
 
-    const handler = () => {
-      this.onChangedEvent();
-    };
+    this.playerEvents.forEach(event => player.on(event, this.handlePlayerChange));
+  }
 
-    player.on(player.exports.PlayerEvent.SourceLoaded, handler);
-    player.on(player.exports.PlayerEvent.VolumeChanged, handler);
-    player.on(player.exports.PlayerEvent.Muted, handler);
-    player.on(player.exports.PlayerEvent.Unmuted, handler);
+  /**
+   * Stops following the player. Only needed when the player can outlive the controller and is not wrapped in a
+   * player wrapper that removes listeners on its own.
+   */
+  release(): void {
+    this.playerEvents.forEach(event => this.player.off(event, this.handlePlayerChange));
+  }
+
+  private get playerEvents() {
+    const PlayerEvent = this.player.exports.PlayerEvent;
+    return [PlayerEvent.SourceLoaded, PlayerEvent.VolumeChanged, PlayerEvent.Muted, PlayerEvent.Unmuted];
   }
 
   setVolume(volume: number): void {
