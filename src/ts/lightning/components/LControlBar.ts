@@ -12,6 +12,10 @@ import { LVolumeSlider } from './LVolumeSlider';
 import { LFocusable } from '../input/LFocusable';
 import { LPointerTarget } from '../input/LPointerTarget';
 import { APP_WIDTH } from '../LightningStage';
+import { Timeout } from '../../utils/Timeout';
+
+/** Like the HTML UI's VolumeControlButton: time to move the pointer from the mute button onto the slider. */
+const VOLUME_SLIDER_HIDE_DELAY_MS = 500;
 
 /**
  * Bottom bar laid out like the standard skin: a row with the current time, the seek bar and the total time, and a
@@ -23,6 +27,9 @@ export class LControlBar extends LComponent {
   readonly settingsButton: LIconButton;
   private readonly buttons: LIconButton[];
   private readonly volumeSlider: LVolumeSlider;
+  private readonly volumeSliderHide: Timeout;
+  private muteHighlighted = false;
+  private volumeSliderActive = false;
   private readonly currentTimeLabel: LTimeLabel;
   private readonly totalTimeLabel: LTimeLabel;
   private readonly children: LComponent[];
@@ -63,7 +70,11 @@ export class LControlBar extends LComponent {
 
     // Button row like the skin: playback and volume on the left, settings and fullscreen on the right
     this.playPauseButton = new LPlayPauseButton(context, this.node, actions);
-    const muteButton = new LMuteButton(context, this.node, actions);
+    // The volume slider shows while the mute button is focused or hovered, like the HTML UI's VolumeControlButton
+    const muteButton = new LMuteButton(context, this.node, actions, highlighted => {
+      this.muteHighlighted = highlighted;
+      this.updateVolumeSliderReveal();
+    });
     this.settingsButton = new LIconButton(context, this.node, LightningIcons.settings, onToggleSettings);
     const fullscreenButton = new LFullscreenButton(context, this.node, actions);
     this.buttons = [this.playPauseButton, muteButton, this.settingsButton, fullscreenButton];
@@ -77,7 +88,11 @@ export class LControlBar extends LComponent {
       button.root.y = buttonRowY;
     });
     // Margin of 0.5em on the left like the skin's inline volume slider
-    this.volumeSlider = new LVolumeSlider(context, this.node, actions, buttonSize);
+    this.volumeSliderHide = new Timeout(VOLUME_SLIDER_HIDE_DELAY_MS, () => this.volumeSlider.setRevealed(false));
+    this.volumeSlider = new LVolumeSlider(context, this.node, actions, buttonSize, active => {
+      this.volumeSliderActive = active;
+      this.updateVolumeSliderReveal();
+    });
     this.volumeSlider.root.x = leftX + 2 * buttonSize + theme.fontSize / 2;
     this.volumeSlider.root.y = buttonRowY + (buttonSize - theme.volumeSliderMarkerSize) / 2;
     [this.settingsButton, fullscreenButton].forEach((button, index, rightButtons) => {
@@ -116,8 +131,18 @@ export class LControlBar extends LComponent {
   }
 
   release(): void {
+    this.volumeSliderHide.clear();
     this.children.forEach(child => child.release());
     super.release();
+  }
+
+  private updateVolumeSliderReveal(): void {
+    if (this.muteHighlighted || this.volumeSliderActive) {
+      this.volumeSliderHide.clear();
+      this.volumeSlider.setRevealed(true);
+    } else {
+      this.volumeSliderHide.start();
+    }
   }
 
   /**

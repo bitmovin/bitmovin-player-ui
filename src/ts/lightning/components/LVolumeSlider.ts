@@ -13,6 +13,9 @@ const MARKER_HOVER_SCALE = 1.3;
  * highlight color. It only takes mouse and touch input; arrow keys pass it by, like the TV layout of the HTML UI, which
  * leaves volume to the mute button and the remote's own volume keys.
  *
+ * It starts hidden; the owner reveals it with {@link setRevealed}, e.g. while the mute button is focused. Hidden, it
+ * takes no pointer input.
+ *
  * Like the HTML UI's slider, it stays hidden on mobile devices and where the browser does not allow changing the
  * volume, e.g. iOS.
  */
@@ -21,20 +24,32 @@ export class LVolumeSlider extends LComponent implements LPointerTarget {
   /** Whether the slider is shown at all; fixed for the session. */
   readonly available: boolean;
   private readonly actions: PlayerActions;
+  private readonly onActiveChange: (active: boolean) => void;
   private readonly level: INode;
   private readonly marker: INode;
   private volume = 0;
   private transition: VolumeTransition | null = null;
   /** Volume under the dragging pointer, shown instead of the player's while the drag lasts. */
   private dragVolume = 0;
+  private hovered = false;
+  private active = false;
+  private revealed = false;
 
   /**
    * @param rowHeight height of the button row; the slider takes pointer input over its full height
+   * @param onActiveChange called when the pointer starts or stops hovering or dragging the slider
    */
-  constructor(context: LComponentContext, parent: INode, actions: PlayerActions, rowHeight: number) {
+  constructor(
+    context: LComponentContext,
+    parent: INode,
+    actions: PlayerActions,
+    rowHeight: number,
+    onActiveChange: (active: boolean) => void,
+  ) {
     const { theme } = context;
-    super(context, { w: theme.volumeSliderWidth, h: theme.volumeSliderMarkerSize, parent });
+    super(context, { w: theme.volumeSliderWidth, h: theme.volumeSliderMarkerSize, alpha: 0, parent });
     this.actions = actions;
+    this.onActiveChange = onActiveChange;
     this.hitPadding = (rowHeight - theme.volumeSliderMarkerSize) / 2;
     this.available = !BrowserUtils.isMobile && isVolumeControlAvailable();
 
@@ -55,9 +70,21 @@ export class LVolumeSlider extends LComponent implements LPointerTarget {
       shader: this.stage.createRoundedShader(theme.volumeSliderMarkerSize / 2),
       parent: this.node,
     });
+  }
 
-    if (!this.available) {
-      this.node.alpha = 0;
+  /**
+   * Fades the slider in or out. It stays hidden where volume control is unavailable.
+   */
+  setRevealed(revealed: boolean): void {
+    const next = revealed && this.available;
+    if (next === this.revealed) {
+      return;
+    }
+    this.revealed = next;
+    if (next) {
+      this.show();
+    } else {
+      this.hide();
     }
   }
 
@@ -67,7 +94,8 @@ export class LVolumeSlider extends LComponent implements LPointerTarget {
   }
 
   onPointerHover(hovered: boolean): void {
-    this.marker.scale = hovered || this.transition ? MARKER_HOVER_SCALE : 1;
+    this.hovered = hovered;
+    this.updateActive();
   }
 
   onPointerDown(x: number): boolean {
@@ -76,6 +104,7 @@ export class LVolumeSlider extends LComponent implements LPointerTarget {
     }
     this.transition = this.actions.startVolumeChange();
     this.dragTo(x);
+    this.updateActive();
     return true;
   }
 
@@ -93,6 +122,7 @@ export class LVolumeSlider extends LComponent implements LPointerTarget {
     this.transition.finish(this.dragVolume);
     this.transition = null;
     this.render();
+    this.updateActive();
   }
 
   release(): void {
@@ -100,6 +130,15 @@ export class LVolumeSlider extends LComponent implements LPointerTarget {
     this.transition?.finish(this.dragVolume);
     this.transition = null;
     super.release();
+  }
+
+  private updateActive(): void {
+    const active = this.hovered || this.transition !== null;
+    this.marker.scale = active ? MARKER_HOVER_SCALE : 1;
+    if (active !== this.active) {
+      this.active = active;
+      this.onActiveChange(active);
+    }
   }
 
   private dragTo(x: number): void {

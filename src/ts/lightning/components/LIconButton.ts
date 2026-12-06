@@ -9,18 +9,30 @@ import { LPointerTarget } from '../input/LPointerTarget';
  */
 export class LIconButton extends LComponent implements LFocusable, LPointerTarget {
   private readonly onSelect: () => void;
+  private readonly onHighlightChange: ((highlighted: boolean) => void) | undefined;
   private readonly focusHighlight: INode;
   private readonly icon: INode;
   private iconSrc: string;
   private available = true;
   private focused = false;
   private hovered = false;
+  private highlighted = false;
 
-  constructor(context: LComponentContext, parent: INode, icon: string, onSelect: () => void) {
+  /**
+   * @param onHighlightChange called when the button starts or stops showing its highlight, from focus or hover
+   */
+  constructor(
+    context: LComponentContext,
+    parent: INode,
+    icon: string,
+    onSelect: () => void,
+    onHighlightChange?: (highlighted: boolean) => void,
+  ) {
     const { theme } = context;
     const size = theme.iconSize + 2 * theme.buttonPadding;
     super(context, { w: size, h: size, parent });
     this.onSelect = onSelect;
+    this.onHighlightChange = onHighlightChange;
 
     this.focusHighlight = this.stage.createNode({
       w: size,
@@ -91,6 +103,11 @@ export class LIconButton extends LComponent implements LFocusable, LPointerTarge
   }
 
   private updateHighlight(): void {
-    this.focusHighlight.alpha = this.focused || this.hovered ? 1 : 0;
+    const highlighted = this.focused || this.hovered;
+    this.focusHighlight.alpha = highlighted ? 1 : 0;
+    if (highlighted !== this.highlighted) {
+      this.highlighted = highlighted;
+      this.onHighlightChange?.(highlighted);
+    }
   }
 }

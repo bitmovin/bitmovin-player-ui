@@ -6,8 +6,13 @@ import { PlayerActions } from '../state/PlayerActions';
 import { LightningIcons } from '../theme/LightningIcons';
 
 export class LMuteButton extends LIconButton {
-  constructor(context: LComponentContext, parent: INode, actions: PlayerActions) {
-    super(context, parent, LightningIcons.volume, () => actions.toggleMute());
+  constructor(
+    context: LComponentContext,
+    parent: INode,
+    actions: PlayerActions,
+    onHighlightChange?: (highlighted: boolean) => void,
+  ) {
+    super(context, parent, LightningIcons.volume, () => actions.toggleMute(), onHighlightChange);
   }
 
   update(state: Readonly<PlayerViewState>): void {
