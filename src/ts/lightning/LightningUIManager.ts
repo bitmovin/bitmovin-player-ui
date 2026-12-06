@@ -172,6 +172,7 @@ export class LightningUIManager {
         this.visibility.update(state);
         this.settingsPanel.update(state);
         this.updateSettingsAvailability();
+        this.focusManager.revalidateFocus();
       }),
       this.captionStore.subscribe(cues => this.captionOverlay.setCues(cues)),
     ];

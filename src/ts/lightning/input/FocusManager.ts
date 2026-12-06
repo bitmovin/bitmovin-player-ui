@@ -92,6 +92,31 @@ export class FocusManager {
   }
 
   /**
+   * Moves focus off a component that stopped being focusable, e.g. a button that was hidden, to the nearest
+   * focusable one.
+   */
+  revalidateFocus(): void {
+    const focused = this.focused;
+    if (!focused || isFocusable(focused)) {
+      return;
+    }
+    const scope = this.scope;
+    const target =
+      this.findInRow(scope, scope.row, scope.column, -1) ??
+      this.findInRow(scope, scope.row, scope.column, 1) ??
+      this.findInRows(scope, -1) ??
+      this.findInRows(scope, 1);
+    this.blurFocused();
+    if (target) {
+      scope.row = target.row;
+      scope.column = target.column;
+      if (this.focusVisible) {
+        this.focused?.onFocus();
+      }
+    }
+  }
+
+  /**
    * Interceptors run before focus handling, in registration order, and can consume the input.
    */
   addInterceptor(interceptor: KeyInterceptor): void {

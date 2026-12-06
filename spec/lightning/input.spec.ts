@@ -347,6 +347,25 @@ describe('FocusManager', () => {
     expect(settings.focused).toBe(true);
   });
 
+  it('moves focus off a component that stopped being focusable', () => {
+    const play = focusable();
+    const volume = focusable();
+    const fullscreen = focusable();
+    manager = new FocusManager([[play, volume, fullscreen]], fullscreen);
+    manager.handleInput(Direction.RIGHT);
+    let fullscreenAvailable = true;
+    fullscreen.isFocusable = () => fullscreenAvailable;
+
+    manager.revalidateFocus();
+    expect(fullscreen.focused).toBe(true);
+
+    fullscreenAvailable = false;
+    manager.revalidateFocus();
+
+    expect(fullscreen.focused).toBe(false);
+    expect(volume.focused).toBe(true);
+  });
+
   it('keeps focus hidden in a scope pushed while pointer input hid it', () => {
     const settings = focusable();
     const panelItem = focusable();
