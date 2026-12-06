@@ -35,6 +35,7 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
   private readonly actions: PlayerActions;
   private readonly onClose: () => void;
   private readonly onItemsChanged: () => void;
+  private readonly viewport: INode;
   private readonly content: INode;
   private items: LPanelItem[] = [];
   private headers: INode[] = [];
@@ -59,15 +60,22 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
       w: APP_WIDTH * MIN_WIDTH_RATIO,
       color: context.theme.colorPanelBackground,
       shader: context.stage.createRoundedShader(RADIUS),
-      clipping: true,
       alpha: 0,
       parent,
     });
     this.actions = actions;
     this.onClose = onClose;
     this.onItemsChanged = onItemsChanged;
-    // Nodes default to opaque white; the list container must only hold the rows
-    this.content = this.stage.createNode({ w: this.node.w, color: 0x00000000, parent: this.node });
+    // Clipping is rectangular and ignores the rounded shader, so rows drawn into the corners would square them off.
+    // The list is inset by the corner radius instead. Nodes default to opaque white; these must only hold the rows.
+    this.viewport = this.stage.createNode({
+      y: RADIUS,
+      w: this.node.w,
+      color: 0x00000000,
+      clipping: true,
+      parent: this.node,
+    });
+    this.content = this.stage.createNode({ w: this.node.w, color: 0x00000000, parent: this.viewport });
   }
 
   get isOpen(): boolean {
@@ -132,7 +140,7 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
    * Scrolls the list so the focused entry is fully visible.
    */
   scrollTo(item: LPanelItem): void {
-    const visibleHeight = this.node.h;
+    const visibleHeight = this.viewport.h;
     const itemTop = item.root.y;
     const itemBottom = itemTop + item.root.h;
     let offset = -this.content.y;
@@ -163,7 +171,7 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
   }
 
   onWheel(deltaY: number): boolean {
-    const maxOffset = Math.max(this.content.h - this.node.h, 0);
+    const maxOffset = Math.max(this.content.h - this.viewport.h, 0);
     if (!this.open || maxOffset === 0) {
       return false;
     }
@@ -180,7 +188,11 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
     if (!this.open) {
       return null;
     }
-    const contentY = y - this.content.y;
+    const viewportY = y - this.viewport.y;
+    if (viewportY < 0 || viewportY >= this.viewport.h) {
+      return null;
+    }
+    const contentY = viewportY - this.content.y;
     return this.items.find(item => contentY >= item.root.y && contentY < item.root.y + item.root.h) ?? null;
   }
 
@@ -253,7 +265,8 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
     // Sits above the whole control bar so the seek bar stays visible while the panel is open
     const bottom = this.stageHeight - this.theme.controlBarHeight - CONTROL_BAR_GAP;
     const maxHeight = Math.min(this.stageHeight * MAX_HEIGHT_RATIO, bottom - this.theme.padding);
-    this.node.h = Math.min(this.content.h, maxHeight);
+    this.viewport.h = Math.min(this.content.h, maxHeight - 2 * RADIUS);
+    this.node.h = this.viewport.h + 2 * RADIUS;
     this.node.x = APP_WIDTH - this.theme.padding - this.node.w;
     this.node.y = bottom - this.node.h;
   }
