@@ -58,7 +58,7 @@ export interface LightningUIConfig {
 
 /**
  * Entry point of the experimental Lightning UI. Mounts the stage over the player and renders the layout from
- * {@link PlayerStore} state. Call {@link release} before destroying the player or switching to another UI.
+ * {@link PlayerStore} state. Call {@link release} before switching to another UI; destroying the player releases it.
  */
 export class LightningUIManager {
   private readonly stage: LightningStage;
@@ -75,8 +75,11 @@ export class LightningUIManager {
   private readonly pointerManager: PointerManager;
   private readonly actions: PlayerActions;
   private readonly unsubscribers: (() => void)[];
+  private readonly player: PlayerAPI;
+  private released = false;
 
   constructor(player: PlayerAPI, config: LightningUIConfig = {}) {
+    this.player = player;
     // Before any component looks up its texts
     if (config.localization) {
       i18n.setConfig(config.localization);
@@ -175,16 +178,35 @@ export class LightningUIManager {
       }),
       this.captionStore.subscribe(cues => this.captionOverlay.setCues(cues)),
     ];
+    // Stops the render loop and frees the WebGL context also when the player is destroyed before release()
+    player.on(player.exports.PlayerEvent.Destroy, this.onPlayerDestroy);
   }
 
+  /**
+   * Removes the UI and its listeners. Called automatically when the player is destroyed; further calls do nothing.
+   */
   release(): void {
+    this.teardown(true);
+  }
+
+  // The player rejects `off` calls once it fires Destroy, and drops its listeners itself
+  private readonly onPlayerDestroy = (): void => this.teardown(false);
+
+  private teardown(detachFromPlayer: boolean): void {
+    if (this.released) {
+      return;
+    }
+    this.released = true;
+    if (detachFromPlayer) {
+      this.player.off(this.player.exports.PlayerEvent.Destroy, this.onPlayerDestroy);
+      this.actions.release();
+      this.store.release();
+      this.captionStore.release();
+    }
     this.unsubscribers.forEach(unsubscribe => unsubscribe());
     this.pointerManager.release();
     this.focusManager.release();
     this.visibility.release();
-    this.actions.release();
-    this.store.release();
-    this.captionStore.release();
     this.controlBar.release();
     this.hugePlayButton.release();
     this.bufferingIndicator.release();
