@@ -14,6 +14,8 @@ import { LFpsOverlay } from './components/LFpsOverlay';
 import { FocusManager } from './input/FocusManager';
 import { VisibilityController } from './input/VisibilityController';
 import { PointerManager } from './input/PointerManager';
+import { i18n } from '../localization/i18n';
+import type { LocalizationConfig } from '../UIManager';
 
 export interface LightningUIConfig {
   /**
@@ -47,6 +49,11 @@ export interface LightningUIConfig {
    * Default: false
    */
   captionPaintOn?: boolean | { charactersPerSecond: number };
+  /**
+   * Language and vocabularies of the UI texts. The Lightning bundle has its own copy of the localization, so
+   * `UIManager.setLocalizationConfig` from the HTML UI bundle does not apply here.
+   */
+  localization?: LocalizationConfig;
 }
 
 /**
@@ -70,6 +77,10 @@ export class LightningUIManager {
   private readonly unsubscribers: (() => void)[];
 
   constructor(player: PlayerAPI, config: LightningUIConfig = {}) {
+    // Before any component looks up its texts
+    if (config.localization) {
+      i18n.setConfig(config.localization);
+    }
     this.stage = new LightningStage(player, config.maxPixelRatio);
     this.store = new PlayerStore(player);
     this.captionStore = new CaptionStore(player);
