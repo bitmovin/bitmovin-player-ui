@@ -170,7 +170,7 @@ module.exports = (env, { mode }) => {
 
           if (!isDevServer) {
             // Doing this with the webpack-dev-server leads to an endless loop, so this is only done for normal builds
-            compiler.hooks.done.tapAsync('CreateUiFrameworkFilesPlugin', async compilation => {
+            compiler.hooks.done.tapPromise('CreateUiFrameworkFilesPlugin', async () => {
               await createJavascriptUiFrameworkFilesWithReplacedPrefix();
             });
           } else {
