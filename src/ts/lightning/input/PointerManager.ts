@@ -69,10 +69,21 @@ export class PointerManager {
     element.addEventListener(EVENTS.move, this.onMove);
     element.addEventListener(EVENTS.leave, this.onLeave);
     element.addEventListener('wheel', this.onWheel, { passive: false });
+    document.addEventListener('cursorStateChange', this.onCursorStateChange);
   }
 
   register(target: LPointerTarget): void {
     this.targets.push(target);
+  }
+
+  /**
+   * Ends the hover, e.g. when the user switched to keys. A cursor that rests on a target would otherwise keep it
+   * hovered: webOS hides the Magic Remote cursor on key presses without a leave event.
+   */
+  clearHover(): void {
+    if (!this.press) {
+      this.setHovered(null);
+    }
   }
 
   release(): void {
@@ -81,6 +92,7 @@ export class PointerManager {
     element.removeEventListener(EVENTS.move, this.onMove);
     element.removeEventListener(EVENTS.leave, this.onLeave);
     element.removeEventListener('wheel', this.onWheel);
+    document.removeEventListener('cursorStateChange', this.onCursorStateChange);
     this.removeDocumentListeners();
     this.press = null;
     this.hovered = null;
@@ -158,6 +170,13 @@ export class PointerManager {
   private readonly onLeave = (): void => {
     if (!this.press) {
       this.setHovered(null);
+    }
+  };
+
+  // webOS reports the Magic Remote cursor appearing and disappearing with this document event
+  private readonly onCursorStateChange = (event: Event): void => {
+    if (!(event as CustomEvent<{ visibility?: boolean }>).detail?.visibility) {
+      this.clearHover();
     }
   };
 

@@ -161,6 +161,21 @@ describe('PointerManager', () => {
     expect(callbacks.onHoverChange).toHaveBeenLastCalledWith(false);
   });
 
+  it('ends the hover on request and when webOS hides the cursor', () => {
+    const button = target(node(0, 0, 100, 100));
+    manager.register(button);
+
+    fire(element, 'move', 50, 50);
+    manager.clearHover();
+    expect(button.onPointerHover).toHaveBeenLastCalledWith(false);
+    expect(callbacks.onHoverChange).toHaveBeenLastCalledWith(false);
+
+    fire(element, 'move', 60, 50);
+    expect(button.onPointerHover).toHaveBeenLastCalledWith(true);
+    document.dispatchEvent(new CustomEvent('cursorStateChange', { detail: { visibility: false } }));
+    expect(button.onPointerHover).toHaveBeenLastCalledWith(false);
+  });
+
   it('ignores moves that report the position of the previous one', () => {
     fire(element, 'move', 50, 50);
     fire(element, 'move', 50, 50);

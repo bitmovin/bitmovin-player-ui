@@ -134,7 +134,6 @@ export class LightningUIManager {
       config.autoHideDelayMs ?? 5000,
     );
     this.focusManager = new FocusManager(this.controlBar.focusRows, this.controlBar.playPauseButton);
-    this.focusManager.addInterceptor(this.visibility.handleInput);
 
     this.pointerManager = new PointerManager(this.stage, {
       onActivity: (press, pointerType) => {
@@ -149,6 +148,13 @@ export class LightningUIManager {
     // Later targets are hit first: the settings panel can cover the control bar on short players
     this.controlBar.pointerTargets.forEach(target => this.pointerManager.register(target));
     this.pointerManager.register(this.settingsPanel);
+
+    // Keys take over from the pointer: a control the cursor rests on must not keep the controls from auto-hiding
+    this.focusManager.addInterceptor(() => {
+      this.pointerManager.clearHover();
+      return false;
+    });
+    this.focusManager.addInterceptor(this.visibility.handleInput);
 
     this.stage.onResize((width, height) => {
       this.controlBar.layout(width, height);
