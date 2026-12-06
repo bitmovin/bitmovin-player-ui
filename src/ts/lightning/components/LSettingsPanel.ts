@@ -265,7 +265,8 @@ export class LSettingsPanel extends LComponent implements LPointerTarget {
     // Sits above the whole control bar so the seek bar stays visible while the panel is open
     const bottom = this.stageHeight - this.theme.controlBarHeight - CONTROL_BAR_GAP;
     const maxHeight = Math.min(this.stageHeight * MAX_HEIGHT_RATIO, bottom - this.theme.padding);
-    this.viewport.h = Math.min(this.content.h, maxHeight - 2 * RADIUS);
+    // Very short players leave no room for the list
+    this.viewport.h = Math.max(Math.min(this.content.h, maxHeight - 2 * RADIUS), 0);
     this.node.h = this.viewport.h + 2 * RADIUS;
     this.node.x = APP_WIDTH - this.theme.padding - this.node.w;
     this.node.y = bottom - this.node.h;
