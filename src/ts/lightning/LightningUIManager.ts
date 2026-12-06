@@ -59,6 +59,10 @@ export interface LightningUIConfig {
 /**
  * Entry point of the experimental Lightning UI. Mounts the stage over the player and renders the layout from
  * {@link PlayerStore} state. Call {@link release} before switching to another UI; destroying the player releases it.
+ *
+ * Known limitations: it is meant for one player per page, because every instance handles key presses on the whole
+ * page and the last `localization` config applies to all instances. Linear ads are not handled yet, so the controls
+ * stay active during an ad break.
  */
 export class LightningUIManager {
   private readonly stage: LightningStage;
