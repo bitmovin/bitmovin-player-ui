@@ -164,6 +164,55 @@ describe('PlayerStore', () => {
     });
   });
 
+  describe('buffering', () => {
+    function fire(type: PlayerEvent) {
+      player.eventEmitter.fireEvent({ type, timestamp: Date.now() } as any);
+    }
+
+    beforeEach(() => {
+      loadVod();
+      (player.isStalled as jest.Mock).mockReturnValue(false);
+      store = new PlayerStore(player);
+    });
+
+    it('waits from play until the first frame', () => {
+      fire(PlayerEvent.Play);
+      expect(store.getState().buffering).toBe(true);
+
+      fire(PlayerEvent.Playing);
+      expect(store.getState().buffering).toBe(false);
+    });
+
+    it('waits for seeks while playing, but not for paused seeks', () => {
+      (player.isPlaying as jest.Mock).mockReturnValue(false);
+      fire(PlayerEvent.Seek);
+      expect(store.getState().buffering).toBe(false);
+
+      (player.isPlaying as jest.Mock).mockReturnValue(true);
+      fire(PlayerEvent.Seek);
+      expect(store.getState().buffering).toBe(true);
+
+      fire(PlayerEvent.Seeked);
+      expect(store.getState().buffering).toBe(false);
+    });
+
+    it('waits while stalled', () => {
+      fire(PlayerEvent.StallStarted);
+      expect(store.getState().buffering).toBe(true);
+
+      fire(PlayerEvent.StallEnded);
+      expect(store.getState().buffering).toBe(false);
+    });
+  });
+
+  it('starts buffering when the player is already stalled', () => {
+    loadVod();
+    (player.isStalled as jest.Mock).mockReturnValue(true);
+    store = new PlayerStore(player);
+
+    expect(store.getState().buffering).toBe(true);
+  });
+
   it('reports the volume, with muted and volume 0 both shown as muted at volume 0', () => {
     (player.getVolume as jest.Mock).mockReturnValue(40);
     store = new PlayerStore(player);

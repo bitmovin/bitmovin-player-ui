@@ -13,12 +13,40 @@ export class PlayerStore {
   private readonly playerListeners: [string, (event: PlayerEventBase) => void][] = [];
   private readonly listeners: PlayerViewStateListener[] = [];
   private state: PlayerViewState = { ...initialPlayerViewState };
+  private buffering = false;
 
   constructor(player: PlayerAPI) {
     this.player = player;
 
     const PlayerEvent = player.exports.PlayerEvent;
     const refresh = () => this.refresh();
+    this.buffering = player.isStalled();
+    const setBuffering = (buffering: boolean) => () => {
+      this.buffering = buffering;
+      this.refresh();
+    };
+    // Like the HTML UI's BufferingOverlay, seeks only count while playing, so paused seeks show no loader
+    const setBufferingIfPlaying = () => {
+      if (player.isPlaying()) {
+        setBuffering(true)();
+      }
+    };
+    const bufferingEvents = [
+      [PlayerEvent.StallStarted, setBuffering(true)],
+      [PlayerEvent.Play, setBuffering(true)],
+      [PlayerEvent.Seek, setBufferingIfPlaying],
+      [PlayerEvent.TimeShift, setBufferingIfPlaying],
+      [PlayerEvent.StallEnded, setBuffering(false)],
+      [PlayerEvent.Playing, setBuffering(false)],
+      [PlayerEvent.Paused, setBuffering(false)],
+      [PlayerEvent.Seeked, setBuffering(false)],
+      [PlayerEvent.TimeShifted, setBuffering(false)],
+      [PlayerEvent.SourceUnloaded, setBuffering(false)],
+    ] as const;
+    bufferingEvents.forEach(([event, callback]) => {
+      player.on(event, callback);
+      this.playerListeners.push([event, callback]);
+    });
     [
       PlayerEvent.Ready,
       PlayerEvent.SourceLoaded,
@@ -142,7 +170,7 @@ export class PlayerStore {
 
     return {
       playback: getPlayback(player),
-      stalled: player.isStalled(),
+      buffering: this.buffering,
       isLive,
       timeShiftAvailable,
       currentTime,

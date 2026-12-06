@@ -8,12 +8,17 @@ export interface TrackOption {
 }
 
 /**
- * Renderer-independent snapshot of everything the Lightning UI displays. Always recomputed from player getters, so the
- * player stays the source of truth.
+ * Renderer-independent snapshot of everything the Lightning UI displays. Recomputed from player getters, so the player
+ * stays the source of truth; only {@link buffering} follows player events, because no getter reports a pending play or
+ * seek.
  */
 export interface PlayerViewState {
   playback: 'idle' | 'prepared' | 'playing' | 'paused' | 'finished';
-  stalled: boolean;
+  /**
+   * The player is waiting for data: stalled, between play and the first frame, or seeking while playing. Same events
+   * as the HTML UI's BufferingOverlay.
+   */
+  buffering: boolean;
   isLive: boolean;
   timeShiftAvailable: boolean;
   /** VOD: current time relative to the seekable range start. Live: the raw current time. */
@@ -39,7 +44,7 @@ export interface PlayerViewState {
 
 export const initialPlayerViewState: PlayerViewState = {
   playback: 'idle',
-  stalled: false,
+  buffering: false,
   isLive: false,
   timeShiftAvailable: false,
   currentTime: 0,
