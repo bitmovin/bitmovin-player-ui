@@ -164,6 +164,31 @@ describe('PlayerStore', () => {
     });
   });
 
+  it('reports the volume, with muted and volume 0 both shown as muted at volume 0', () => {
+    (player.getVolume as jest.Mock).mockReturnValue(40);
+    store = new PlayerStore(player);
+    expect(store.getState()).toMatchObject({ muted: false, volume: 40 });
+
+    (player.isMuted as jest.Mock).mockReturnValue(true);
+    store.refresh();
+    expect(store.getState()).toMatchObject({ muted: true, volume: 0 });
+
+    (player.isMuted as jest.Mock).mockReturnValue(false);
+    (player.getVolume as jest.Mock).mockReturnValue(0);
+    store.refresh();
+    expect(store.getState()).toMatchObject({ muted: true, volume: 0 });
+  });
+
+  it('follows volume changes', () => {
+    (player.getVolume as jest.Mock).mockReturnValue(40);
+    store = new PlayerStore(player);
+
+    (player.getVolume as jest.Mock).mockReturnValue(70);
+    player.eventEmitter.fireEvent({ type: PlayerEvent.VolumeChanged, timestamp: Date.now() } as any);
+
+    expect(store.getState().volume).toBe(70);
+  });
+
   it('looks up VOD thumbnails at the seekable-range time of a seek bar position', () => {
     loadVod({ duration: 200 });
     (player.getSeekableRange as jest.Mock).mockReturnValue({ start: 10, end: 210 });
@@ -229,7 +254,7 @@ describe('PlayerActions', () => {
   it('toggles mute and fullscreen from the current state', () => {
     (player.isMuted as jest.Mock).mockReturnValue(true);
     actions.toggleMute();
-    expect(player.unmute).toHaveBeenCalledWith('ui');
+    expect(player.unmute).toHaveBeenCalled();
 
     (player.getViewMode as jest.Mock).mockReturnValue('fullscreen');
     store.refresh();
@@ -237,7 +262,33 @@ describe('PlayerActions', () => {
     expect(player.setViewMode).toHaveBeenCalledWith('inline');
   });
 
-  afterEach(() => store.release());
+  afterEach(() => {
+    actions.release();
+    store.release();
+  });
+
+  it('unmutes to the volume from before a volume slider change that ended at 0', () => {
+    (player.getVolume as jest.Mock).mockReturnValue(60);
+    const change = actions.startVolumeChange();
+    change.update(30);
+    change.finish(0);
+
+    expect(player.setVolume).toHaveBeenLastCalledWith(60, expect.anything());
+    expect(player.mute).toHaveBeenCalled();
+
+    (player.isMuted as jest.Mock).mockReturnValue(true);
+    (player.setVolume as jest.Mock).mockClear();
+    actions.toggleMute();
+
+    expect(player.unmute).toHaveBeenCalled();
+    expect(player.setVolume).toHaveBeenCalledWith(60, expect.anything());
+  });
+
+  it('stops following the player on release', () => {
+    actions.release();
+
+    expect(player.off).toHaveBeenCalledWith(PlayerEvent.VolumeChanged, expect.any(Function));
+  });
 
   it('seeks within the seekable range for VOD', () => {
     (player.getSource as jest.Mock).mockReturnValue({ dash: 'test.mpd' });

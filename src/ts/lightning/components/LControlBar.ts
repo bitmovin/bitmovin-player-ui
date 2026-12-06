@@ -8,6 +8,7 @@ import { LFullscreenButton, LMuteButton } from './LToggleButtons';
 import { LightningIcons } from '../theme/LightningIcons';
 import { LSeekBar, ThumbnailLookup } from './LSeekBar';
 import { LTimeLabel } from './LTimeLabel';
+import { LVolumeSlider } from './LVolumeSlider';
 import { LFocusable } from '../input/LFocusable';
 import { LPointerTarget } from '../input/LPointerTarget';
 import { APP_WIDTH } from '../LightningStage';
@@ -21,6 +22,7 @@ export class LControlBar extends LComponent {
   readonly playPauseButton: LPlayPauseButton;
   readonly settingsButton: LIconButton;
   private readonly buttons: LIconButton[];
+  private readonly volumeSlider: LVolumeSlider;
   private readonly currentTimeLabel: LTimeLabel;
   private readonly totalTimeLabel: LTimeLabel;
   private readonly children: LComponent[];
@@ -74,17 +76,22 @@ export class LControlBar extends LComponent {
       button.root.x = leftX + index * buttonSize;
       button.root.y = buttonRowY;
     });
+    // Margin of 0.5em on the left like the skin's inline volume slider
+    this.volumeSlider = new LVolumeSlider(context, this.node, actions, buttonSize);
+    this.volumeSlider.root.x = leftX + 2 * buttonSize + theme.fontSize / 2;
+    this.volumeSlider.root.y = buttonRowY + (buttonSize - theme.volumeSliderMarkerSize) / 2;
     [this.settingsButton, fullscreenButton].forEach((button, index, rightButtons) => {
       button.root.x = rightX - (rightButtons.length - index) * buttonSize;
       button.root.y = buttonRowY;
     });
 
-    this.children = [this.currentTimeLabel, this.seekBar, this.totalTimeLabel, ...this.buttons];
+    this.children = [this.currentTimeLabel, this.seekBar, this.totalTimeLabel, ...this.buttons, this.volumeSlider];
     this.layoutSeekRow();
   }
 
   /**
-   * Focusable components in visual order, one array per row.
+   * Focusable components in visual order, one array per row. The volume slider is left out: it only takes pointer
+   * input.
    */
   get focusRows(): LFocusable[][] {
     return [[this.seekBar], this.buttons];
@@ -94,7 +101,7 @@ export class LControlBar extends LComponent {
    * Components that take mouse and touch input.
    */
   get pointerTargets(): LPointerTarget[] {
-    return [this.seekBar, ...this.buttons];
+    return [this.seekBar, this.volumeSlider, ...this.buttons];
   }
 
   /**

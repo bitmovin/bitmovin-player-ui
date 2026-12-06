@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-- Experimental Lightning UI for TV browsers, drawn with the Lightning 3 renderer on a WebGL canvas over the video. It ships as a separate, opt-in bundle, `bitmovinplayer-ui-lightning.js` with the global `bitmovin.playerui.lightning`, and is not part of `bitmovinplayer-ui.js`. Create it with `new bitmovin.playerui.lightning.LightningUIManager(player, config)` instead of a `UIManager`. It has a control bar with seek bar, seek thumbnails, time labels, settings, mute and fullscreen controls, subtitles and CEA-608 captions, and supports remote-control keys, mouse, touch and pointer remotes, back to Chrome 53. Its API can still change between minor releases.
+- Experimental Lightning UI for TV browsers, drawn with the Lightning 3 renderer on a WebGL canvas over the video. It ships as a separate, opt-in bundle, `bitmovinplayer-ui-lightning.js` with the global `bitmovin.playerui.lightning`, and is not part of `bitmovinplayer-ui.js`. Create it with `new bitmovin.playerui.lightning.LightningUIManager(player, config)` instead of a `UIManager`. It has a control bar with seek bar, seek thumbnails, time labels, settings, mute, volume and fullscreen controls, subtitles and CEA-608 captions, and supports remote-control keys, mouse, touch and pointer remotes, back to Chrome 53. Its API can still change between minor releases.
 
 ### Fixed
 

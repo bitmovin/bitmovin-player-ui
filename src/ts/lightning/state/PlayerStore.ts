@@ -36,6 +36,7 @@ export class PlayerStore {
       PlayerEvent.DurationChanged,
       PlayerEvent.Muted,
       PlayerEvent.Unmuted,
+      PlayerEvent.VolumeChanged,
       PlayerEvent.ViewModeChanged,
       PlayerEvent.SubtitleAdded,
       PlayerEvent.SubtitleRemoved,
@@ -121,9 +122,12 @@ export class PlayerStore {
   private computeState(): PlayerViewState {
     const player = this.player;
     const ViewMode = player.exports.ViewMode;
-    // Mute and view mode apply to the player itself, so they are tracked even without a source
+    // Volume and view mode apply to the player itself, so they are tracked even without a source
+    const muted = player.isMuted();
+    const volume = muted ? 0 : player.getVolume();
     const playerWide = {
-      muted: player.isMuted(),
+      muted: muted || volume === 0,
+      volume,
       fullscreen: player.getViewMode() === ViewMode.Fullscreen,
       fullscreenAvailable: player.isViewModeAvailable(ViewMode.Fullscreen),
     };

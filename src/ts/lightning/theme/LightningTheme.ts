@@ -44,6 +44,10 @@ export interface LightningTheme {
   seekBarMarkerSize: number;
   /** Space between the time labels and the seek bar. */
   seekBarGap: number;
+  /** Volume slider width next to the mute button (8rem). */
+  volumeSliderWidth: number;
+  /** Volume slider marker diameter, three bar heights less 0.25rem like the skin. */
+  volumeSliderMarkerSize: number;
   /** Space between the seek bar row and the button row (0.5em). */
   rowGap: number;
   /** Huge playback toggle box (8em) and its icon (`$icon-size-large`). */
@@ -76,6 +80,8 @@ export const defaultLightningTheme: LightningTheme = {
   seekBarHeight: 12,
   seekBarMarkerSize: 36,
   seekBarGap: 36,
+  volumeSliderWidth: 256,
+  volumeSliderMarkerSize: 28,
   rowGap: 18,
   hugePlayButtonSize: 288,
   hugePlayIconSize: 144,

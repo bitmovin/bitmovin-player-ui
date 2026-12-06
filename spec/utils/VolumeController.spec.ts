@@ -158,4 +158,13 @@ describe('VolumeController', () => {
       expect(playerMock.setVolume).toHaveBeenCalledWith(42, expect.any(String));
     });
   });
+
+  it('stops following the player on release', () => {
+    volumeController = new VolumeController(playerMock);
+    volumeController.release();
+
+    for (const event of [PlayerEvent.SourceLoaded, PlayerEvent.VolumeChanged, PlayerEvent.Muted, PlayerEvent.Unmuted]) {
+      expect(playerMock.off).toHaveBeenCalledWith(event, expect.any(Function));
+    }
+  });
 });

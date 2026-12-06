@@ -176,6 +176,7 @@ export class LightningUIManager {
     this.pointerManager.release();
     this.focusManager.release();
     this.visibility.release();
+    this.actions.release();
     this.store.release();
     this.captionStore.release();
     this.controlBar.release();

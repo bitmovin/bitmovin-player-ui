@@ -26,7 +26,10 @@ export interface PlayerViewState {
   maxTimeShift: number;
   /** VOD: position up to which video is buffered, on the same scale as {@link currentTime}. */
   bufferedUntil: number;
+  /** Muted, or at volume 0; the HTML UI shows both as muted too. */
   muted: boolean;
+  /** Volume in `[0, 100]` as the volume slider shows it: `0` while muted. */
+  volume: number;
   fullscreen: boolean;
   fullscreenAvailable: boolean;
   /** Subtitle and caption tracks; at most one is selected, none means subtitles are off. */
@@ -45,6 +48,7 @@ export const initialPlayerViewState: PlayerViewState = {
   maxTimeShift: 0,
   bufferedUntil: 0,
   muted: false,
+  volume: 100,
   fullscreen: false,
   fullscreenAvailable: false,
   subtitles: [],

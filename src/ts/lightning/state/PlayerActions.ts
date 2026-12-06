@@ -1,5 +1,6 @@
 import { PlayerAPI } from 'bitmovin-player';
 import { PlayerUtils } from '../../utils/PlayerUtils';
+import { VolumeController, VolumeTransition } from '../../utils/VolumeController';
 import { PlayerStore } from './PlayerStore';
 
 /**
@@ -9,10 +10,17 @@ import { PlayerStore } from './PlayerStore';
 export class PlayerActions {
   private readonly player: PlayerAPI;
   private readonly store: PlayerStore;
+  // Shares the HTML UI's mute and volume rules: unmuting restores the last volume, and a slider at 0 mutes
+  private readonly volumeController: VolumeController;
 
   constructor(player: PlayerAPI, store: PlayerStore) {
     this.player = player;
     this.store = store;
+    this.volumeController = new VolumeController(player);
+  }
+
+  release(): void {
+    this.volumeController.release();
   }
 
   togglePlay(): void {
@@ -42,11 +50,15 @@ export class PlayerActions {
   }
 
   toggleMute(): void {
-    if (this.player.isMuted()) {
-      this.player.unmute('ui');
-    } else {
-      this.player.mute('ui');
-    }
+    this.volumeController.toggleMuted();
+  }
+
+  /**
+   * Starts a volume change from the volume slider. Update it while dragging and finish it on release; finishing at
+   * `0` mutes and keeps the previous volume for unmuting.
+   */
+  startVolumeChange(): VolumeTransition {
+    return this.volumeController.startTransition();
   }
 
   toggleFullscreen(): void {
