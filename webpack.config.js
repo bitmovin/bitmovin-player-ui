@@ -1,4 +1,6 @@
 const path = require('path');
+const fs = require('fs');
+const webpack = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
@@ -172,6 +174,16 @@ module.exports = (env, { mode }) => {
         filename: './lightning.html',
         inject: false,
         minify: false,
+      }),
+      // The renderer is Apache-2.0 and its NOTICE must ship with it. Minification drops the plain license headers;
+      // Terser extracts this `/*!` banner into the bundle's `.LICENSE.txt` file instead.
+      new webpack.BannerPlugin({
+        include: new RegExp(`${outputnames.filename}-lightning\\.js$`),
+        banner: [
+          '@lightningjs/renderer',
+          fs.readFileSync(path.join(__dirname, 'node_modules/@lightningjs/renderer/NOTICE'), 'utf8').trim(),
+          'Full license text: http://www.apache.org/licenses/LICENSE-2.0',
+        ].join('\n\n'),
       }),
       {
         // The Lightning UI is a separate, opt-in bundle. Fail the build if any of its code, or the renderer, ends up
