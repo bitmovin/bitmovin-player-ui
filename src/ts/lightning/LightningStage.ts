@@ -39,8 +39,10 @@ export class LightningStage {
 
     this.wrapper = document.createElement('div');
     this.wrapper.className = 'bmpui-lightning-stage';
-    // Pointer input lands on the wrapper and is hit-tested against the stage, see PointerManager
-    this.wrapper.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;z-index:1;';
+    // Pointer input lands on the wrapper and is hit-tested against the stage, see PointerManager. Touch only scrolls
+    // the page vertically, so the browser does not take over horizontal seek drags and cancel them.
+    this.wrapper.style.cssText =
+      'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;z-index:1;touch-action:pan-y;';
     container.appendChild(this.wrapper);
 
     const { width, height } = container.getBoundingClientRect();
