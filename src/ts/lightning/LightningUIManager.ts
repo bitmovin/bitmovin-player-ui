@@ -202,15 +202,19 @@ export class LightningUIManager {
 
   /**
    * A click or tap on the video outside every control. Like the skin's PlaybackToggleOverlay, a mouse click toggles
-   * playback; a tap toggles the controls instead, since touch users have no other way to hide them. Either closes an
-   * open settings panel first.
+   * playback. During playback a tap hides the controls instead, since touch users have no other way to hide them;
+   * otherwise it starts playback, like the skin's player-sized HugePlaybackToggleButton. Either closes an open
+   * settings panel first.
    */
   private handleBackgroundClick(pointerType: string): void {
+    const playback = this.store.getState().playback;
     if (this.settingsPanel.isOpen) {
       this.setSettingsOpen(false);
-    } else if (pointerType === 'touch') {
+    } else if (pointerType !== 'touch') {
+      this.actions.togglePlay();
+    } else if (playback === 'playing') {
       this.visibility.hideIfPlaying();
-    } else {
+    } else if (playback !== 'idle') {
       this.actions.togglePlay();
     }
   }
