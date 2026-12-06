@@ -5,6 +5,7 @@ import { getBufferFraction, getPlaybackFraction, PlayerViewState } from '../stat
 import { PlayerActions } from '../state/PlayerActions';
 import { LFocusable } from '../input/LFocusable';
 import { SeekPreview } from '../input/SeekPreview';
+import { LPointerTarget } from '../input/LPointerTarget';
 import { Direction } from '../../spatialnavigation/types';
 import { StringUtils } from '../../utils/StringUtils';
 import { getTimeFormat } from './LTimeLabel';
@@ -25,9 +26,12 @@ export type ThumbnailLookup = (fraction: number) => Thumbnail | null;
 /**
  * Seek bar styled like the standard skin: a translucent backdrop with the buffer level on top, the played part in the
  * highlight color and a round marker. While focused, Left/Right move a preview position that is committed as one seek;
- * the preview shows the target time and, when the source has a thumbnail track, the thumbnail for it.
+ * the preview shows the target time and, when the source has a thumbnail track, the thumbnail for it. With a mouse,
+ * hovering shows the preview for the hovered position, and dragging the bar moves the preview and seeks on release.
  */
-export class LSeekBar extends LComponent implements LFocusable {
+export class LSeekBar extends LComponent implements LFocusable, LPointerTarget {
+  // The bar is thin; accept pointer input from half the gap to the button row above and below it
+  readonly hitPadding: number;
   private width = 0;
   private readonly track: INode;
   private readonly buffer: INode;
@@ -44,11 +48,15 @@ export class LSeekBar extends LComponent implements LFocusable {
   private thumbnailTileKey = '';
   private readonly seekPreview: SeekPreview;
   private state: Readonly<PlayerViewState> | null = null;
+  /** Position under a hovering mouse, previewed without moving the marker. */
+  private hoverFraction: number | null = null;
+  private dragging = false;
 
   constructor(context: LComponentContext, parent: INode, actions: PlayerActions, getThumbnail: ThumbnailLookup) {
     const { theme } = context;
     // The node spans the marker height so the bar can be centered in a row like the skin's flex layout does
     super(context, { h: theme.seekBarMarkerSize, parent });
+    this.hitPadding = theme.rowGap / 2;
     this.getThumbnail = getThumbnail;
     this.seekPreview = new SeekPreview(
       fraction => {
@@ -147,6 +155,42 @@ export class LSeekBar extends LComponent implements LFocusable {
     return this.seekPreview.commit();
   }
 
+  onPointerHover(hovered: boolean): void {
+    if (hovered) {
+      return;
+    }
+    this.hoverFraction = null;
+    if (this.seekPreview.fraction === null) {
+      this.previewLinger.clear();
+      this.setPreviewVisible(false);
+    }
+  }
+
+  onPointerMove(x: number): void {
+    if (this.dragging) {
+      this.seekPreview.drag(this.toFraction(x), this.state);
+    } else {
+      this.hoverFraction = this.toFraction(x);
+    }
+    this.render();
+  }
+
+  onPointerDown(x: number): boolean {
+    if (!this.state || !this.seekPreview.drag(this.toFraction(x), this.state)) {
+      return false;
+    }
+    this.dragging = true;
+    this.render();
+    return true;
+  }
+
+  onPointerUp(x: number): void {
+    this.dragging = false;
+    this.seekPreview.drag(this.toFraction(x), this.state);
+    this.seekPreview.commit();
+    this.render();
+  }
+
   release(): void {
     this.seekPreview.release();
     this.previewLinger.clear();
@@ -167,16 +211,22 @@ export class LSeekBar extends LComponent implements LFocusable {
     this.marker.x = playedWidth;
     this.marker.alpha = state.playback === 'idle' ? 0 : 1;
 
-    if (preview !== null) {
+    const shown = preview ?? this.hoverFraction;
+    if (shown !== null) {
+      const shownX = shown * this.width;
       this.previewLinger.clear();
-      this.previewLabel.x = playedWidth;
-      this.previewLabel.text = formatPreviewTime(preview, state);
-      this.renderThumbnail(preview, playedWidth);
+      this.previewLabel.x = shownX;
+      this.previewLabel.text = formatPreviewTime(shown, state);
+      this.renderThumbnail(shown, shownX);
       this.setPreviewVisible(true);
     } else if (this.previewVisible && !this.previewLinger.isActive()) {
       // Keep the last preview where it was for a moment instead of dropping it as soon as the seek lands
       this.previewLinger.start();
     }
+  }
+
+  private toFraction(x: number): number {
+    return this.width > 0 ? Math.min(1, Math.max(0, x / this.width)) : 0;
   }
 
   private setPreviewVisible(visible: boolean): void {

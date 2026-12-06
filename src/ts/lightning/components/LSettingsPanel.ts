@@ -1,8 +1,9 @@
-import { INode, ITextNode } from '@lightningjs/renderer';
+import { IAnimationController, INode, ITextNode } from '@lightningjs/renderer';
 import { LComponent, LComponentContext } from './LComponent';
 import { PlayerViewState, TrackOption } from '../state/PlayerViewState';
 import { PlayerActions } from '../state/PlayerActions';
 import { LFocusable } from '../input/LFocusable';
+import { LPointerTarget } from '../input/LPointerTarget';
 import { LightningIcons } from '../theme/LightningIcons';
 import { APP_WIDTH } from '../LightningStage';
 import { i18n } from '../../localization/i18n';
@@ -28,9 +29,9 @@ interface PanelEntry {
 /**
  * Settings panel with subtitle and audio track lists, styled like the skin's settings panel. Up/Down move through
  * the entries, Select applies one and keeps the panel open, Back closes it. Lists longer than the panel scroll with
- * the focus.
+ * the focus. With a mouse, hovering highlights an entry, clicking applies it, and the wheel scrolls the list.
  */
-export class LSettingsPanel extends LComponent {
+export class LSettingsPanel extends LComponent implements LPointerTarget {
   private readonly actions: PlayerActions;
   private readonly onClose: () => void;
   private readonly onItemsChanged: () => void;
@@ -40,6 +41,8 @@ export class LSettingsPanel extends LComponent {
   private structureKey = '';
   private stageHeight = 0;
   private open = false;
+  private hoveredItem: LPanelItem | null = null;
+  private scroll: IAnimationController | null = null;
 
   /**
    * @param onClose asks the owner to close the panel, e.g. on Back
@@ -120,6 +123,7 @@ export class LSettingsPanel extends LComponent {
   }
 
   release(): void {
+    this.scroll?.stop();
     this.items.forEach(item => item.release());
     super.release();
   }
@@ -137,10 +141,59 @@ export class LSettingsPanel extends LComponent {
     } else if (itemBottom > offset + visibleHeight) {
       offset = itemBottom - visibleHeight;
     }
-    this.content.animate({ y: -offset }, { duration: SCROLL_DURATION_MS, stopMethod: false }).start();
+    this.scroll?.stop();
+    this.scroll = this.content.animate({ y: -offset }, { duration: SCROLL_DURATION_MS, stopMethod: false }).start();
+  }
+
+  onPointerHover(hovered: boolean): void {
+    if (!hovered) {
+      this.setHoveredItem(null);
+    }
+  }
+
+  onPointerMove(_x: number, y: number): void {
+    this.setHoveredItem(this.itemAt(y));
+  }
+
+  onClick(_x: number, y: number): void {
+    const item = this.itemAt(y);
+    if (item) {
+      this.select(item.entry);
+    }
+  }
+
+  onWheel(deltaY: number): boolean {
+    const maxOffset = Math.max(this.content.h - this.node.h, 0);
+    if (!this.open || maxOffset === 0) {
+      return false;
+    }
+    this.scroll?.stop();
+    this.content.y = -Math.min(Math.max(-this.content.y + deltaY, 0), maxOffset);
+    this.setHoveredItem(null);
+    return true;
+  }
+
+  /**
+   * The entry at a height inside the panel, taking the scroll position into account.
+   */
+  private itemAt(y: number): LPanelItem | null {
+    if (!this.open) {
+      return null;
+    }
+    const contentY = y - this.content.y;
+    return this.items.find(item => contentY >= item.root.y && contentY < item.root.y + item.root.h) ?? null;
+  }
+
+  private setHoveredItem(item: LPanelItem | null): void {
+    if (item !== this.hoveredItem) {
+      this.hoveredItem?.setHovered(false);
+      this.hoveredItem = item;
+      item?.setHovered(true);
+    }
   }
 
   private rebuild(state: Readonly<PlayerViewState>): void {
+    this.hoveredItem = null;
     this.items.forEach(item => item.release());
     this.headers.forEach(header => header.destroy());
     this.items = [];
@@ -234,6 +287,8 @@ class LPanelItem extends LComponent implements LFocusable {
   private readonly check: INode;
   private readonly label: ITextNode;
   private isSelectedEntry = false;
+  private focused = false;
+  private hovered = false;
 
   constructor(
     context: LComponentContext,
@@ -289,13 +344,20 @@ class LPanelItem extends LComponent implements LFocusable {
     this.check.alpha = selected ? 1 : 0;
   }
 
+  setHovered(hovered: boolean): void {
+    this.hovered = hovered;
+    this.updateHighlight();
+  }
+
   onFocus(): void {
-    this.highlight.alpha = 1;
+    this.focused = true;
+    this.updateHighlight();
     this.panel.scrollTo(this);
   }
 
   onBlur(): void {
-    this.highlight.alpha = 0;
+    this.focused = false;
+    this.updateHighlight();
   }
 
   handleSelect(): boolean {
@@ -315,6 +377,10 @@ class LPanelItem extends LComponent implements LFocusable {
       return true;
     }
     return direction === Direction.RIGHT;
+  }
+
+  private updateHighlight(): void {
+    this.highlight.alpha = this.focused || this.hovered ? 1 : 0;
   }
 }
 

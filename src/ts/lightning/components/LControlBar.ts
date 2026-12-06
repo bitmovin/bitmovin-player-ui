@@ -9,6 +9,7 @@ import { LightningIcons } from '../theme/LightningIcons';
 import { LSeekBar, ThumbnailLookup } from './LSeekBar';
 import { LTimeLabel } from './LTimeLabel';
 import { LFocusable } from '../input/LFocusable';
+import { LPointerTarget } from '../input/LPointerTarget';
 import { APP_WIDTH } from '../LightningStage';
 
 /**
@@ -26,14 +27,14 @@ export class LControlBar extends LComponent {
 
   /**
    * @param getThumbnail looks up the seek preview thumbnail for a seek bar position
-   * @param onOpenSettings called when the settings button is selected; the owner opens the panel and moves focus
+   * @param onToggleSettings called when the settings button is selected; the owner opens or closes the panel
    */
   constructor(
     context: LComponentContext,
     parent: INode,
     actions: PlayerActions,
     getThumbnail: ThumbnailLookup,
-    onOpenSettings: () => void,
+    onToggleSettings: () => void,
   ) {
     const { theme } = context;
     super(context, {
@@ -61,7 +62,7 @@ export class LControlBar extends LComponent {
     // Button row like the skin: playback and volume on the left, settings and fullscreen on the right
     this.playPauseButton = new LPlayPauseButton(context, this.node, actions);
     const muteButton = new LMuteButton(context, this.node, actions);
-    this.settingsButton = new LIconButton(context, this.node, LightningIcons.settings, onOpenSettings);
+    this.settingsButton = new LIconButton(context, this.node, LightningIcons.settings, onToggleSettings);
     const fullscreenButton = new LFullscreenButton(context, this.node, actions);
     this.buttons = [this.playPauseButton, muteButton, this.settingsButton, fullscreenButton];
 
@@ -87,6 +88,13 @@ export class LControlBar extends LComponent {
    */
   get focusRows(): LFocusable[][] {
     return [[this.seekBar], this.buttons];
+  }
+
+  /**
+   * Components that take mouse and touch input.
+   */
+  get pointerTargets(): LPointerTarget[] {
+    return [this.seekBar, ...this.buttons];
   }
 
   /**

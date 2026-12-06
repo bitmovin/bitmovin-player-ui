@@ -13,6 +13,7 @@ import { LSettingsPanel } from './components/LSettingsPanel';
 import { LFpsOverlay } from './components/LFpsOverlay';
 import { FocusManager } from './input/FocusManager';
 import { VisibilityController } from './input/VisibilityController';
+import { PointerManager } from './input/PointerManager';
 
 export interface LightningUIConfig {
   /**
@@ -64,6 +65,8 @@ export class LightningUIManager {
   private readonly fpsOverlay: LFpsOverlay | null;
   private readonly visibility: VisibilityController;
   private readonly focusManager: FocusManager;
+  private readonly pointerManager: PointerManager;
+  private readonly actions: PlayerActions;
   private readonly unsubscribers: (() => void)[];
 
   constructor(player: PlayerAPI, config: LightningUIConfig = {}) {
@@ -71,6 +74,7 @@ export class LightningUIManager {
     this.store = new PlayerStore(player);
     this.captionStore = new CaptionStore(player);
     const actions = new PlayerActions(player, this.store);
+    this.actions = actions;
 
     const context: LComponentContext = {
       stage: this.stage,
@@ -85,7 +89,7 @@ export class LightningUIManager {
       this.stage.root,
       actions,
       fraction => this.store.getThumbnailAt(fraction),
-      () => this.setSettingsOpen(true),
+      () => this.setSettingsOpen(!this.settingsPanel.isOpen),
     );
     this.settingsPanel = new LSettingsPanel(
       context,
@@ -121,6 +125,20 @@ export class LightningUIManager {
     this.focusManager = new FocusManager(this.controlBar.focusRows, this.controlBar.playPauseButton);
     this.focusManager.addInterceptor(this.visibility.handleInput);
 
+    this.pointerManager = new PointerManager(this.stage, {
+      onActivity: (press, pointerType) => {
+        this.focusManager.hideFocus();
+        const wasHidden = this.visibility.reveal();
+        // Like the first key press, the first tap on hidden controls only reveals them. A mouse reveals them by moving.
+        return wasHidden && press && pointerType === 'touch';
+      },
+      onBackgroundClick: pointerType => this.handleBackgroundClick(pointerType),
+      onHoverChange: hovering => this.visibility.setHeld('pointer', hovering),
+    });
+    // Later targets are hit first: the settings panel can cover the control bar on short players
+    this.controlBar.pointerTargets.forEach(target => this.pointerManager.register(target));
+    this.pointerManager.register(this.settingsPanel);
+
     this.stage.onResize((width, height) => {
       this.controlBar.layout(width, height);
       this.hugePlayButton.layout(width, height);
@@ -144,6 +162,7 @@ export class LightningUIManager {
 
   release(): void {
     this.unsubscribers.forEach(unsubscribe => unsubscribe());
+    this.pointerManager.release();
     this.focusManager.release();
     this.visibility.release();
     this.store.release();
@@ -169,12 +188,27 @@ export class LightningUIManager {
     }
   }
 
+  /**
+   * A click or tap on the video outside every control. Like the skin's PlaybackToggleOverlay, a mouse click toggles
+   * playback; a tap toggles the controls instead, since touch users have no other way to hide them. Either closes an
+   * open settings panel first.
+   */
+  private handleBackgroundClick(pointerType: string): void {
+    if (this.settingsPanel.isOpen) {
+      this.setSettingsOpen(false);
+    } else if (pointerType === 'touch') {
+      this.visibility.hideIfPlaying();
+    } else {
+      this.actions.togglePlay();
+    }
+  }
+
   private setSettingsOpen(open: boolean): void {
     if (open === this.settingsPanel.isOpen || (open && !this.settingsPanel.hasEntries)) {
       return;
     }
     this.settingsPanel.setOpen(open);
-    this.visibility.setHeld(open);
+    this.visibility.setHeld('panel', open);
     if (open) {
       this.focusManager.pushScope(this.settingsPanel.focusRows, this.settingsPanel.initialFocus);
     } else {

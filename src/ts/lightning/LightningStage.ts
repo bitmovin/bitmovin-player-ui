@@ -39,8 +39,8 @@ export class LightningStage {
 
     this.wrapper = document.createElement('div');
     this.wrapper.className = 'bmpui-lightning-stage';
-    // The overlay must not swallow pointer input meant for the player until the UI handles pointers itself
-    this.wrapper.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:1;';
+    // Pointer input lands on the wrapper and is hit-tested against the stage, see PointerManager
+    this.wrapper.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;z-index:1;';
     container.appendChild(this.wrapper);
 
     const { width, height } = container.getBoundingClientRect();
@@ -77,6 +77,22 @@ export class LightningStage {
 
   get root(): INode {
     return this.renderer.root;
+  }
+
+  /**
+   * The DOM element covering the stage, which receives pointer input.
+   */
+  get element(): HTMLElement {
+    return this.wrapper;
+  }
+
+  /**
+   * Converts a page position, like a mouse event's `clientX` and `clientY`, to logical stage coordinates.
+   */
+  toStagePoint(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = this.wrapper.getBoundingClientRect();
+    const ratio = rect.width / APP_WIDTH || 1;
+    return { x: (clientX - rect.left) / ratio, y: (clientY - rect.top) / ratio };
   }
 
   /**

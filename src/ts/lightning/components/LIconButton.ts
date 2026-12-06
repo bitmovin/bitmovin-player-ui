@@ -1,17 +1,20 @@
 import { INode } from '@lightningjs/renderer';
 import { LComponent, LComponentContext } from './LComponent';
 import { LFocusable } from '../input/LFocusable';
+import { LPointerTarget } from '../input/LPointerTarget';
 
 /**
  * Icon button like the skin's control bar buttons: an icon with padding around it, and focus shown as a translucent
- * rounded background. Subclasses switch the icon from player state.
+ * rounded background, which also shows while the mouse hovers it. Subclasses switch the icon from player state.
  */
-export class LIconButton extends LComponent implements LFocusable {
+export class LIconButton extends LComponent implements LFocusable, LPointerTarget {
   private readonly onSelect: () => void;
   private readonly focusHighlight: INode;
   private readonly icon: INode;
   private iconSrc: string;
   private available = true;
+  private focused = false;
+  private hovered = false;
 
   constructor(context: LComponentContext, parent: INode, icon: string, onSelect: () => void) {
     const { theme } = context;
@@ -64,15 +67,30 @@ export class LIconButton extends LComponent implements LFocusable {
   }
 
   onFocus(): void {
-    this.focusHighlight.alpha = 1;
+    this.focused = true;
+    this.updateHighlight();
   }
 
   onBlur(): void {
-    this.focusHighlight.alpha = 0;
+    this.focused = false;
+    this.updateHighlight();
   }
 
   handleSelect(): boolean {
     this.onSelect();
     return true;
+  }
+
+  onPointerHover(hovered: boolean): void {
+    this.hovered = hovered;
+    this.updateHighlight();
+  }
+
+  onClick(): void {
+    this.onSelect();
+  }
+
+  private updateHighlight(): void {
+    this.focusHighlight.alpha = this.focused || this.hovered ? 1 : 0;
   }
 }

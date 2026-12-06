@@ -44,13 +44,23 @@ export class FocusManager {
   }
 
   /**
-   * Moves focus into a nested scope such as a panel. Focus is shown right away, because panels open from key input.
+   * Moves focus into a nested scope such as a panel. Focus stays shown when the panel was opened with keys and stays
+   * hidden when it was opened with the mouse.
    */
   pushScope(rows: LFocusable[][], initial?: LFocusable): void {
     this.blurFocused();
     this.scopes.push(createScope(rows, initial));
-    this.focusVisible = true;
-    this.focused?.onFocus();
+    if (this.focusVisible) {
+      this.focused?.onFocus();
+    }
+  }
+
+  /**
+   * Hides the focus while the user works with a pointer. The next key press shows it again where it was.
+   */
+  hideFocus(): void {
+    this.blurFocused();
+    this.focusVisible = false;
   }
 
   /**

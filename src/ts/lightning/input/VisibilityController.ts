@@ -2,6 +2,8 @@ import { Timeout } from '../../utils/Timeout';
 import { Action, Direction } from '../../spatialnavigation/types';
 import { PlayerViewState } from '../state/PlayerViewState';
 
+export type HoldReason = 'panel' | 'pointer';
+
 export interface Hideable {
   show(): void;
   hide(): void;
@@ -17,7 +19,7 @@ export class VisibilityController {
   private readonly hideTimeout: Timeout;
   private visible = true;
   private playing = false;
-  private held = false;
+  private readonly holds = new Set<HoldReason>();
 
   constructor(target: Hideable, autoHideDelayMs: number) {
     this.target = target;
@@ -48,10 +50,38 @@ export class VisibilityController {
   };
 
   /**
-   * Keeps the controls visible, e.g. while a panel is open, and resumes auto-hiding when released.
+   * Shows the controls after pointer input and restarts the auto-hide delay.
+   * @returns whether the controls were hidden
    */
-  setHeld(held: boolean): void {
-    this.held = held;
+  reveal(): boolean {
+    const wasHidden = !this.visible;
+    if (wasHidden) {
+      this.setVisible(true);
+    } else {
+      this.scheduleHide();
+    }
+    return wasHidden;
+  }
+
+  /**
+   * Hides the controls right away during playback, e.g. when a touch user taps the video.
+   */
+  hideIfPlaying(): void {
+    if (this.playing) {
+      this.setVisible(false);
+    }
+  }
+
+  /**
+   * Keeps the controls visible, e.g. while a panel is open or the mouse rests on a control, and resumes auto-hiding
+   * once no reason holds them anymore.
+   */
+  setHeld(reason: HoldReason, held: boolean): void {
+    if (held) {
+      this.holds.add(reason);
+    } else {
+      this.holds.delete(reason);
+    }
     if (held) {
       this.hideTimeout.clear();
       this.setVisible(true);
@@ -80,7 +110,7 @@ export class VisibilityController {
   }
 
   private scheduleHide(): void {
-    if (this.playing && !this.held) {
+    if (this.playing && this.holds.size === 0) {
       this.hideTimeout.start();
     }
   }

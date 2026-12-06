@@ -76,6 +76,26 @@ describe('SeekPreview', () => {
     expect(preview.fraction).toBeNull();
   });
 
+  it('follows a drag without seeking until the drag is committed', () => {
+    const state = vodState();
+
+    preview.drag(0.2, state);
+    preview.drag(1.5, state);
+    jest.advanceTimersByTime(5000);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(preview.fraction).toBe(1);
+
+    preview.drag(0.75, state);
+    preview.commit();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith(0.75);
+  });
+
+  it('ignores drags when the stream is not seekable', () => {
+    expect(preview.drag(0.5, vodState({ duration: 0 }))).toBe(false);
+    expect(preview.fraction).toBeNull();
+  });
+
   describe('tapping a key', () => {
     it('steps once the key is released', () => {
       const state = vodState();
@@ -311,6 +331,22 @@ describe('FocusManager', () => {
     expect(panelSecond.focused).toBe(false);
   });
 
+  it('keeps focus hidden in a scope pushed while pointer input hid it', () => {
+    const settings = focusable();
+    const panelItem = focusable();
+    manager = new FocusManager([[settings]], settings);
+    manager.handleInput(Direction.RIGHT);
+
+    manager.hideFocus();
+    expect(settings.focused).toBe(false);
+    manager.pushScope([[panelItem]], panelItem);
+    expect(panelItem.focused).toBe(false);
+
+    // The next key press shows the focus inside the panel without moving it
+    expect(manager.handleInput(Direction.DOWN)).toBe(true);
+    expect(panelItem.focused).toBe(true);
+  });
+
   it('lets the focused component handle Back before interceptors', () => {
     const panelItem = focusable();
     panelItem.handleBack = jest.fn(() => true);
@@ -428,12 +464,47 @@ describe('VisibilityController', () => {
 
   it('does not auto-hide while held, and resumes after release', () => {
     visibility.update(vodState());
-    visibility.setHeld(true);
+    visibility.setHeld('panel', true);
     jest.advanceTimersByTime(10000);
     expect(target.hide).not.toHaveBeenCalled();
 
-    visibility.setHeld(false);
+    visibility.setHeld('panel', false);
     jest.advanceTimersByTime(5000);
+    expect(target.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the controls while any reason holds them', () => {
+    visibility.update(vodState());
+    visibility.setHeld('panel', true);
+    visibility.setHeld('pointer', true);
+    visibility.setHeld('panel', false);
+    jest.advanceTimersByTime(10000);
+    expect(target.hide).not.toHaveBeenCalled();
+
+    visibility.setHeld('pointer', false);
+    jest.advanceTimersByTime(5000);
+    expect(target.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('reveals hidden controls on pointer activity and restarts the delay', () => {
+    visibility.update(vodState());
+    jest.advanceTimersByTime(5000);
+
+    expect(visibility.reveal()).toBe(true);
+    expect(target.show).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(4000);
+    expect(visibility.reveal()).toBe(false);
+    jest.advanceTimersByTime(4000);
+    expect(target.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides right away on request only while playing', () => {
+    visibility.update(vodState({ playback: 'paused' }));
+    visibility.hideIfPlaying();
+    expect(target.hide).not.toHaveBeenCalled();
+
+    visibility.update(vodState());
+    visibility.hideIfPlaying();
     expect(target.hide).toHaveBeenCalledTimes(1);
   });
 

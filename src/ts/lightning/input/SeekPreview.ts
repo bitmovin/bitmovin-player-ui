@@ -30,7 +30,8 @@ const TAP_FALLBACK_MS = 700;
  * Keyboard seeking for the seek bar. A tapped key steps a preview position once it is released; a single seek is
  * committed after the user stops stepping for {@link commitDelayMs} or confirms with Select. Holding a key scrubs
  * instead, without stepping first: the preview moves continuously and speeds up the longer the key is held, and the
- * seek is committed when the key is released. Either way the player gets one seek rather than one per key press.
+ * seek is committed when the key is released. Dragging with a pointer moves the preview the same way until the drag
+ * ends. Either way the player gets one seek rather than one per key press or pointer move.
  */
 export class SeekPreview {
   private readonly onCommit: (fraction: number) => void;
@@ -145,6 +146,25 @@ export class SeekPreview {
     }
     this.scrubSeekableSeconds = total;
     this.scrubReleaseTimeout.start();
+    return true;
+  }
+
+  /**
+   * Moves the preview to a pointer position while the seek bar is dragged. The caller commits the position with
+   * {@link commit} when the drag ends. Does nothing when the stream is not seekable.
+   * @param fraction position in `[0, 1]`; for live streams `1` is the live edge
+   * @returns whether the stream can be seeked
+   */
+  drag(fraction: number, state: Readonly<PlayerViewState>): boolean {
+    if (getSeekableSeconds(state) <= 0) {
+      return false;
+    }
+
+    this.stopScrub();
+    this.clearTap();
+    this.commitTimeout.clear();
+    this.startPreview(state);
+    this.previewFraction = Math.min(1, Math.max(0, fraction));
     return true;
   }
 
