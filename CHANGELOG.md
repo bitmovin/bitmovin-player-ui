@@ -10,10 +10,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 
 - `Learn more` button on pause ads with a click-through destination, so keyboard, screen reader, and TV remote users can open the advertiser's page in a new tab. The button is reachable through the TV pause-ad navigation group. In narrow players or with long translations, the pause-ad badge and buttons wrap onto further rows instead of overlapping, and the title-bar actions move below all of these rows. New localization keys: `ads.learnMore` for the visible text, and `ads.learnMore.newTab` for the accessible name, where `{label}` stands for the visible text.
+- Screen reader announcements for status changes that were only shown visually: buffering that lasts longer than the `BufferingOverlay` show delay, the start of a linear ad (with its position in the ad break, e.g. "Ad 1 of 2 started"), an ad becoming skippable, the start and end of a Cast session, and the end of playback. Each is announced once, also when the UI switches layout during an ad. They are read from a visually hidden live region that the `UIManager` adds next to the UI, so custom layouts get it without changes.
+- `UIManager.announce()` to announce custom status messages to screen reader users, and `UIInstanceManager.announce()` for custom components to do the same. `AnnounceOptions` select the assertive alert region or announce a message only once per subject, and `UIInstanceManager.forgetAnnounced()` ends such a subject, e.g. when the status it describes is over.
+- `announcements.*` localization keys for these messages in all bundled languages.
 
 ### Changed
 
 - `ClickOverlay` and `Watermark` URLs open the same way as ad click-throughs: only http and https URLs, without access to the player page and without a referrer. Other URLs are ignored, e.g. `mailto:` and `tel:`, or relative URLs in an app loaded from `file://`.
+- `ErrorMessageOverlay` no longer has the `status` role, except on Tizen. Playback errors are announced immediately through an alert region that the `UIManager` keeps ready next to the UI, which screen readers announce more reliably. Tizen keeps the previous behavior, where text-to-speech reads the overlay through its `status` role, because Tizen does not fully support `alert`.
+- `BufferingOverlay` shows a stall that is already ongoing when the UI is created after `showDelayMs`, like any other stall, instead of immediately.
 
 ### Fixed
 
