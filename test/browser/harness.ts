@@ -37,6 +37,7 @@ interface BrowserTestWindow extends Window {
     player: {
       Player: { prototype: object };
       PlayerEvent: Record<string, string>;
+      ViewMode: Record<string, string>;
     };
     playerui: {
       i18n: { setLanguage(language: string): void };
@@ -143,6 +144,10 @@ export interface MountOptions {
   mobile?: boolean;
   /** UI control auto-hide delay. Defaults to disabled so layout tests stay visible while debugging. */
   hideDelay?: number;
+  /** Hide the UI controls as soon as the mouse leaves the player, instead of after the hide delay. */
+  hideControlsOnMouseLeave?: boolean;
+  /** Whether the player reports fullscreen as available, which shows the fullscreen button. */
+  fullscreenAvailable?: boolean;
   /** Available video qualities for scenarios that need a quality Settings row. */
   videoQualities?: { id: string; label: string }[];
   /** Available subtitle tracks, all initially disabled, for scenarios that need the subtitle controls. */
@@ -288,7 +293,9 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
     mobile = false,
     withoutShadowRoot = false,
     hideDelay = -1,
+    hideControlsOnMouseLeave = false,
     videoQualities = [],
+    fullscreenAvailable = false,
     vocabularies,
     withoutCssMax: emulateWithoutCssMax = false,
     realWindowOpen = false,
@@ -334,6 +341,8 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
       availableVideoQualities,
       availableSubtitleTracks,
       hideDelay,
+      hideImmediatelyOnMouseLeave,
+      isFullscreenAvailable,
       customVocabularies,
       recordWindowOpen,
     }) => {
@@ -429,7 +438,8 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
         isAirplayActive: () => false,
         isAirplayAvailable: () => castAndAirPlayAvailable,
         isCastAvailable: () => castAndAirPlayAvailable,
-        isViewModeAvailable: () => false,
+        isViewModeAvailable: (viewMode: string) =>
+          isFullscreenAvailable && viewMode === browserWindow.bitmovin.player.ViewMode.Fullscreen,
         hasEnded: () => false,
         getViewMode: () => 'inline',
         getPlayerType: () => 'html5',
@@ -514,7 +524,7 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
       const uiConfig = {
         // Auto-hide would leave the control bar at opacity 0. It stays measurable either way, but
         // an invisible UI makes `--ui` and `--headed` useless for anyone debugging a layout test.
-        componentConfigOverrides: { UIContainer: { hideDelay } },
+        componentConfigOverrides: { UIContainer: { hideDelay, hideImmediatelyOnMouseLeave } },
         metadata: uiMetadata,
         ...(customVocabularies ? { localization: { language: 'en', vocabularies: customVocabularies } } : {}),
       };
@@ -541,6 +551,8 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
       availableVideoQualities: videoQualities,
       availableSubtitleTracks: subtitleTracks,
       hideDelay,
+      hideImmediatelyOnMouseLeave: hideControlsOnMouseLeave,
+      isFullscreenAvailable: fullscreenAvailable,
       customVocabularies: vocabularies,
       recordWindowOpen: !realWindowOpen,
     },
