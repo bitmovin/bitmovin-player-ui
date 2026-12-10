@@ -45,6 +45,7 @@ interface BrowserTestWindow extends Window {
         buildSmallScreenUI(player: object, config: object): UiHandle;
         buildTvUI(player: object, config: object): UiHandle;
       };
+      UIManager: { setLocalizationConfig(config: { language: string; events?: object }): void };
     };
   };
   __fire(event: string, data?: object): void;
@@ -145,8 +146,11 @@ export interface MountOptions {
   hideDelay?: number;
   /** Available video qualities for scenarios that need a quality Settings row. */
   videoQualities?: { id: string; label: string }[];
-  /** Available subtitle tracks, all initially disabled, for scenarios that need the subtitle controls. */
-  subtitleTracks?: { id: string; label: string }[];
+  /**
+   * Available subtitle tracks, all initially disabled, for scenarios that need the subtitle controls. Forced tracks are
+   * not listed by the player, so leave them out here too.
+   */
+  subtitleTracks?: { id: string; label: string; lang?: string }[];
   /**
    * Source metadata the UI renders in the title bar. Without it the metadata labels stay empty and
    * occupy no space, so a scenario about title-bar layout has to supply it.
@@ -220,6 +224,11 @@ export interface BrowserPlayerController {
   /** Emits a subtitle cue the way the player does while a subtitle track is active. */
   enterCue(cue: SubtitleCue): Promise<void>;
 
+  /**
+   * Emits an update of the most recently entered cue, e.g. a changed HTML rendering. The player identifies the cue by
+   * its start time and text, so keep `text` as entered.
+   */
+  updateCue(cue: SubtitleCue): Promise<void>;
   /** Makes Cast and AirPlay available and emits the events that make the UI show their buttons. */
   makeCastAndAirPlayAvailable(): Promise<void>;
 
@@ -271,6 +280,16 @@ export interface MountedUi {
 
   /** Applies subtitle settings through the manager the settings panel writes to. */
   applySubtitleSettings(settings: SubtitleSettings): Promise<void>;
+
+  /**
+   * Applies a localization config at runtime through the public `UIManager.setLocalizationConfig`. With
+   * `withOwnLanguageChangedDispatcher`, the config brings an integrator dispatcher that records the language
+   * changes it receives, see {@link MountedUi.languageChangesSeenByOwnDispatcher}.
+   */
+  setLocalizationConfig(config: { language: string }, withOwnLanguageChangedDispatcher?: boolean): Promise<void>;
+
+  /** New languages that integrator dispatchers passed to `setLocalizationConfig` have received. */
+  languageChangesSeenByOwnDispatcher(): Promise<string[]>;
 }
 
 /**
@@ -360,6 +379,7 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
       }
 
       let playing = true;
+      let playbackSpeed = 1;
       let sourceLoaded = true;
       let castAndAirPlayAvailable = false;
       browserWindow.__setCastAndAirPlayAvailable = available => {
@@ -489,6 +509,15 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
           browserWindow.__timeShift = targetOffset;
           fire(PlayerEvent.TimeShifted);
         },
+        getPlaybackSpeed: () => playbackSpeed,
+        setPlaybackSpeed: (speed: number) => {
+          if (speed === playbackSpeed) {
+            return;
+          }
+          const from = playbackSpeed;
+          playbackSpeed = speed;
+          fire(PlayerEvent.PlaybackSpeedChanged, { from, to: speed });
+        },
         play: (issuer = 'api') => {
           playing = true;
           fire(PlayerEvent.Play, { time: 0, issuer });
@@ -611,6 +640,20 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
           { entered: cue, cueStartTime: start },
         );
       },
+      updateCue: async (cue: SubtitleCue) => {
+        await page.evaluate(
+          ({ updated, cueStartTime }) => {
+            const browserWindow = window as unknown as BrowserTestWindow;
+            browserWindow.__fire(browserWindow.bitmovin.player.PlayerEvent.CueUpdate, {
+              start: cueStartTime,
+              end: cueStartTime + 1,
+              text: '',
+              ...updated,
+            });
+          },
+          { updated: cue, cueStartTime: cueStart - 1 },
+        );
+      },
       makeCastAndAirPlayAvailable: async () => {
         await page.evaluate(() => {
           const browserWindow = window as unknown as BrowserTestWindow;
@@ -690,6 +733,31 @@ export async function mountUi(page: Page, options: MountOptions = {}): Promise<M
           manager[setting as keyof SubtitleSettings].value = value;
         });
       }, settings);
+    },
+    setLocalizationConfig: async (config, withOwnLanguageChangedDispatcher = false) => {
+      await page.evaluate(
+        ({ localizationConfig, withOwnDispatcher }) => {
+          const browserWindow = window as unknown as BrowserTestWindow & { __ownDispatcherLanguages?: string[] };
+          browserWindow.__ownDispatcherLanguages = browserWindow.__ownDispatcherLanguages || [];
+          const ownDispatcher = {
+            dispatch: (_: unknown, args: { newLanguage: string }) => {
+              browserWindow.__ownDispatcherLanguages!.push(args.newLanguage);
+            },
+            subscribe: (): void => undefined,
+            unsubscribe: (): boolean => true,
+          };
+          browserWindow.bitmovin.playerui.UIManager.setLocalizationConfig({
+            ...localizationConfig,
+            ...(withOwnDispatcher ? { events: { onLanguageChanged: ownDispatcher } } : {}),
+          });
+        },
+        { localizationConfig: config, withOwnDispatcher: withOwnLanguageChangedDispatcher },
+      );
+    },
+    languageChangesSeenByOwnDispatcher: async () => {
+      return page.evaluate(
+        () => (window as unknown as { __ownDispatcherLanguages?: string[] }).__ownDispatcherLanguages || [],
+      );
     },
   };
 }
