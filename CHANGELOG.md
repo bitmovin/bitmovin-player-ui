@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - The pause-ad badge and dismiss button overlapping in the top-left corner on older TVs (e.g. webOS and Tizen 2017 to 2020).
 - The UI throwing an error when a custom translation leaves out the placeholders of its key, e.g. `{castDeviceName}` in `playingOn` or `{value}` in `percent`.
 - Animated TV noise behind the error message running until a new source is loaded. It now stops after 5 seconds and is shown as a still image when the user prefers reduced motion, so moving content no longer distracts users with attention or vestibular disorders.
+- Seek preview above the seek bar disappearing as soon as the pointer left the seek bar, and not being dismissible. It now stays visible, and the controls no longer auto-hide, while the pointer is on the seek bar or on the preview, so magnified content and long chapter titles can be read. It can be dismissed with Escape, e.g. when it covers subtitles.
 
 ## [4.24.1] - 2026-11-26
 
