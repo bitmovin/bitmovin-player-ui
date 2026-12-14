@@ -30,6 +30,9 @@ export interface AdSkipButtonConfig extends ButtonConfig {
  * @category Buttons
  */
 export class AdSkipButton extends Button<AdSkipButtonConfig> {
+  /** Announced once per ad, until the ad ends. */
+  private static readonly SKIPPABLE_ANNOUNCEMENT_TOPIC = 'adSkippable';
+
   private updateSkipMessageHandler?: () => void;
   private untilSkippableMessage?: LocalizableText;
   private skippableMessage?: LocalizableText;
@@ -85,7 +88,7 @@ export class AdSkipButton extends Button<AdSkipButtonConfig> {
           this.skippableAnnounced = true;
           // The ad start is replayed into a UI variant that becomes active during the ad, which resets this button
           uimanager.announce(i18n.performLocalization(i18n.getLocalizer('announcements.adSkippable')), {
-            oncePer: { topic: 'adSkippable', subject: this.currentAdIdentity },
+            oncePer: { topic: AdSkipButton.SKIPPABLE_ANNOUNCEMENT_TOPIC, subject: this.currentAdIdentity },
           });
         }
       }
@@ -114,6 +117,8 @@ export class AdSkipButton extends Button<AdSkipButtonConfig> {
       if (this.updateSkipMessageHandler) {
         player.off(player.exports.PlayerEvent.TimeChanged, this.updateSkipMessageHandler);
       }
+      // The next ad can have the same id, e.g. when the same VAST ad plays twice in a pod
+      uimanager.forgetAnnounced(AdSkipButton.SKIPPABLE_ANNOUNCEMENT_TOPIC);
     };
 
     player.on(player.exports.PlayerEvent.AdStarted, adStartHandler);

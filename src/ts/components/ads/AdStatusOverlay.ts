@@ -14,6 +14,9 @@ import { i18n } from '../../localization/i18n';
  * @category Components
  */
 export class AdStatusOverlay extends Container<ContainerConfig> {
+  /** Announced once per ad, until the ad ends. */
+  private static readonly STARTED_ANNOUNCEMENT_TOPIC = 'adStarted';
+
   public readonly adSkipButton: AdSkipButton;
 
   constructor(config: ContainerConfig = {}) {
@@ -60,8 +63,14 @@ export class AdStatusOverlay extends Container<ContainerConfig> {
       // every event carries a new ad object, so the id identifies the ad where there is one.
       const ad = event.ad;
       uimanager.announce(i18n.performLocalization(message), {
-        oncePer: { topic: 'adStarted', subject: ad && ad.id != null ? ad.id : ad },
+        oncePer: { topic: AdStatusOverlay.STARTED_ANNOUNCEMENT_TOPIC, subject: ad && ad.id != null ? ad.id : ad },
       });
     });
+
+    // The next ad can have the same id, e.g. when the same VAST ad plays twice in a pod
+    const forgetAnnouncedStart = () => uimanager.forgetAnnounced(AdStatusOverlay.STARTED_ANNOUNCEMENT_TOPIC);
+    player.on(player.exports.PlayerEvent.AdFinished, forgetAnnouncedStart);
+    player.on(player.exports.PlayerEvent.AdSkipped, forgetAnnouncedStart);
+    player.on(player.exports.PlayerEvent.AdError, forgetAnnouncedStart);
   }
 }

@@ -1,6 +1,8 @@
+import { PlayerEvent } from 'bitmovin-player';
 import { AdStatusOverlay } from '../../../src/ts/components/ads/AdStatusOverlay';
 import { UIInstanceManager } from '../../../src/ts/UIManager';
 import { MockHelper, TestingPlayerAPI } from '../../helper/MockHelper';
+import { StatusAnnouncer } from '../../../src/ts/utils/StatusAnnouncer';
 
 describe('AdStatusOverlay', () => {
   let playerMock: TestingPlayerAPI;
@@ -46,6 +48,36 @@ describe('AdStatusOverlay', () => {
     } else {
       expect(options.oncePer.subject).toBe(expectedSubject);
     }
+  });
+
+  describe('with a real announcer', () => {
+    let announcedMessages: string[];
+
+    beforeEach(() => {
+      const announcer = new StatusAnnouncer();
+      announcedMessages = [];
+      jest.spyOn(announcer['statusRegion'], 'announce').mockImplementation(message => announcedMessages.push(message));
+      announceMock.mockImplementation((message, options) => announcer.announce(message, options));
+      uiInstanceManagerMock.forgetAnnounced = topic => announcer.forgetAnnounced(topic);
+    });
+
+    it('should not announce the start of the current ad again when it is replayed', () => {
+      playerMock.eventEmitter.fireAdStartedEvent({ id: 'ad-1' });
+      playerMock.eventEmitter.fireAdStartedEvent({ id: 'ad-1', uiSourced: true });
+
+      expect(announcedMessages).toEqual(['Ad started']);
+    });
+
+    it.each([PlayerEvent.AdFinished, PlayerEvent.AdSkipped, PlayerEvent.AdError])(
+      'should announce the next ad with the same id after %s',
+      adEndEvent => {
+        playerMock.eventEmitter.fireAdStartedEvent({ id: 'ad-1' });
+        playerMock.eventEmitter.fireEvent({ type: adEndEvent, timestamp: 0 });
+        playerMock.eventEmitter.fireAdStartedEvent({ id: 'ad-1' });
+
+        expect(announcedMessages).toEqual(['Ad started', 'Ad started']);
+      },
+    );
   });
 
   it('should not announce a non-linear ad', () => {

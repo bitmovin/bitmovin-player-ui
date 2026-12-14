@@ -74,14 +74,32 @@ describe('BufferingOverlay', () => {
       configureOverlay();
     });
 
-    it('should show and announce the stall after the show delay', () => {
-      expect(bufferingOverlay.isShown()).toBe(false);
+    it('should show the stall at once and announce it after the show delay', () => {
+      expect(bufferingOverlay.isShown()).toBe(true);
+      expect(announceMock).not.toHaveBeenCalled();
 
       jest.advanceTimersByTime(showDelayMs);
 
-      expect(bufferingOverlay.isShown()).toBe(true);
       expect(announceMock).toHaveBeenCalledTimes(1);
-      expect(announceMock).toHaveBeenCalledWith('Buffering', expect.anything());
+      expect(announceMock).toHaveBeenCalledWith('Buffering', {
+        oncePer: { topic: 'buffering', subject: expect.anything() },
+      });
+    });
+
+    it('should not announce the stall when it ends before the show delay', () => {
+      jest.advanceTimersByTime(showDelayMs - 1);
+      fireStallEnded();
+      jest.advanceTimersByTime(showDelayMs);
+
+      expect(bufferingOverlay.isShown()).toBe(false);
+      expect(announceMock).not.toHaveBeenCalled();
+    });
+
+    it('should not announce the stall after it has been released', () => {
+      bufferingOverlay.release();
+      jest.advanceTimersByTime(showDelayMs);
+
+      expect(announceMock).not.toHaveBeenCalled();
     });
 
     it('should announce once when the player also reports the ongoing stall', () => {
