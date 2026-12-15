@@ -25,13 +25,20 @@ export interface AdSkipButtonConfig extends ButtonConfig {
 /**
  * A button that is displayed during ads and can be used to skip the ad.
  *
+ * When the ad becomes skippable, this is announced to screen readers through {@link UIInstanceManager.announce}.
+ *
  * @category Buttons
  */
 export class AdSkipButton extends Button<AdSkipButtonConfig> {
+  /** Announced once per ad, until the ad ends. */
+  private static readonly SKIPPABLE_ANNOUNCEMENT_TOPIC = 'adSkippable';
+
   private updateSkipMessageHandler?: () => void;
   private untilSkippableMessage?: LocalizableText;
   private skippableMessage?: LocalizableText;
   private skipOffset: number = -1;
+  private skippableAnnounced: boolean = false;
+  private currentAdIdentity?: unknown;
   private player?: PlayerAPI;
 
   constructor(config: AdSkipButtonConfig = {}) {
@@ -75,12 +82,24 @@ export class AdSkipButton extends Button<AdSkipButtonConfig> {
       } else {
         this.setText(StringUtils.replaceAdMessagePlaceholders(i18n.performLocalization(this.skippableMessage), player));
         this.enable();
+
+        // Announce once per ad; this handler runs on every time update
+        if (!this.skippableAnnounced) {
+          this.skippableAnnounced = true;
+          // The ad start is replayed into a UI variant that becomes active during the ad, which resets this button
+          uimanager.announce(i18n.performLocalization(i18n.getLocalizer('announcements.adSkippable')), {
+            oncePer: { topic: AdSkipButton.SKIPPABLE_ANNOUNCEMENT_TOPIC, subject: this.currentAdIdentity },
+          });
+        }
       }
     };
 
     const adStartHandler = (event: AdEvent) => {
       const ad = event.ad as LinearAd;
       this.skipOffset = ad.skippableAfter;
+      this.skippableAnnounced = false;
+      // On mobile SDKs every event carries a new ad object, so the id identifies the ad where there is one
+      this.currentAdIdentity = ad && ad.id != null ? ad.id : ad;
       this.untilSkippableMessage = (ad.uiConfig && ad.uiConfig.untilSkippableMessage) || config.untilSkippableMessage;
       this.skippableMessage = (ad.uiConfig && ad.uiConfig.skippableMessage) || config.skippableMessage;
 
@@ -98,6 +117,8 @@ export class AdSkipButton extends Button<AdSkipButtonConfig> {
       if (this.updateSkipMessageHandler) {
         player.off(player.exports.PlayerEvent.TimeChanged, this.updateSkipMessageHandler);
       }
+      // The next ad can have the same id, e.g. when the same VAST ad plays twice in a pod
+      uimanager.forgetAnnounced(AdSkipButton.SKIPPABLE_ANNOUNCEMENT_TOPIC);
     };
 
     player.on(player.exports.PlayerEvent.AdStarted, adStartHandler);
