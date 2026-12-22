@@ -323,7 +323,8 @@ jobs:
       - name: Notify team
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_RELEASE_WEBHOOK_URL }}
-        run: node .github/scripts/notifySlackTeam.js ${{ needs.version_bump.outputs.version_number }} 'success' 'CHANGELOG.md'
+          VERSION_NUMBER: ${{ needs.version_bump.outputs.version_number }}
+        run: node .github/scripts/notifySlackTeam.js "$VERSION_NUMBER" 'success' 'CHANGELOG.md'
 
   handle_failure:
     name: Handle Failure
@@ -339,4 +340,5 @@ jobs:
       - name: Notify team
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_RELEASE_FAILURE_WEBHOOK_URL }}
-        run: node .github/scripts/notifySlackTeam.js ${{ needs.version_bump.outputs.version_number }} 'failure' 'CHANGELOG.md' ${{ github.run_id }}
+          VERSION_NUMBER: ${{ needs.version_bump.outputs.version_number || inputs.version_number }}
+        run: node .github/scripts/notifySlackTeam.js "$VERSION_NUMBER" 'failure' 'CHANGELOG.md' "$GITHUB_RUN_ID"
