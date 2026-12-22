@@ -46,8 +46,11 @@ on:
       GCS_CREDENTIALS:
         description: 'Google Cloud Storage credentials for uploading docs'
         required: true
-      SLACK_WEBHOOK_URL:
-        description: 'Slack webhook URL for notifications'
+      SLACK_RELEASE_WEBHOOK_URL:
+        description: 'Slack webhook URL for release notifications'
+        required: true
+      SLACK_RELEASE_FAILURE_WEBHOOK_URL:
+        description: 'Slack webhook URL for release failure notifications'
         required: true
       RELEASE_DEPLOY_KEY:
         description: 'SSH deploy key with write access to the repository'
@@ -318,7 +321,10 @@ jobs:
           ref: ${{ needs.version_bump.outputs.tag_name }}
 
       - name: Notify team
-        run: node .github/scripts/notifySlackTeam.js ${{ needs.version_bump.outputs.version_number }} 'success' 'CHANGELOG.md' ${{ secrets.SLACK_WEBHOOK_URL }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_RELEASE_WEBHOOK_URL }}
+          VERSION_NUMBER: ${{ needs.version_bump.outputs.version_number }}
+        run: node .github/scripts/notifySlackTeam.js "$VERSION_NUMBER" 'success' 'CHANGELOG.md'
 
   handle_failure:
     name: Handle Failure
@@ -332,4 +338,7 @@ jobs:
           ref: ${{ needs.version_bump.outputs.tag_name }}
 
       - name: Notify team
-        run: node .github/scripts/notifySlackTeam.js ${{ needs.version_bump.outputs.version_number }} 'failure' 'CHANGELOG.md' ${{ secrets.SLACK_WEBHOOK_URL }} ${{ github.run_id }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_RELEASE_FAILURE_WEBHOOK_URL }}
+          VERSION_NUMBER: ${{ needs.version_bump.outputs.version_number || inputs.version_number }}
+        run: node .github/scripts/notifySlackTeam.js "$VERSION_NUMBER" 'failure' 'CHANGELOG.md' "$GITHUB_RUN_ID"

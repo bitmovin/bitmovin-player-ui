@@ -1,15 +1,16 @@
 const fs = require('fs');
-const https = require('https');
 const { parseChangelogEntry } = require('./parseChangelogEntry.js');
 
 const versionNumber = process.argv[2];
 const jobStatus = process.argv[3];
 const changelogPath = process.argv[4];
-const slackWebhookUrl = process.argv[5];
-const runId = process.argv[6];
+const runId = process.argv[5];
 
-const failureSlackChannelId = 'CGRK9DV7H';
-const successSlackChannelId = 'C0LJ16JBS';
+const slackWebhookUrl = process.env.SLACK_WEBHOOK_URL;
+if (!slackWebhookUrl) {
+  console.error('Missing `SLACK_WEBHOOK_URL` environment variable!');
+  process.exit(1);
+}
 
 if (jobStatus !== 'success') {
   sendSlackMessage(versionNumber, '');
@@ -34,15 +35,9 @@ if (jobStatus !== 'success') {
 }
 
 function sendSlackMessage(releaseVersion, changelogContent) {
-  const slackChannelId = jobStatus === 'success' ? successSlackChannelId : failureSlackChannelId;
-  const generalPayload = {
-    channel: slackChannelId,
-  };
-
   let payload;
   if (jobStatus === 'success') {
     payload = {
-      ...generalPayload,
       text: `New Bitmovin Player UI version is released!`,
       attachments: [
         {
@@ -67,7 +62,6 @@ function sendSlackMessage(releaseVersion, changelogContent) {
     };
   } else {
     payload = {
-      ...generalPayload,
       text: `<!subteam^S06RHTF937F> Release *v${releaseVersion}* failed.`,
       attachments: [
         {
@@ -80,28 +74,18 @@ function sendSlackMessage(releaseVersion, changelogContent) {
     };
   }
 
-  const sampleData = JSON.stringify(payload);
-  const options = {
+  fetch(slackWebhookUrl, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-  };
-
-  var req = https.request(slackWebhookUrl, options, res => {
-    console.log('statusCode:', res.statusCode);
-    console.log('headers:', res.headers);
-
-    res.on('data', d => {
-      process.stdout.write(d);
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then(async response => {
+      if (!response.ok) {
+        throw new Error(`Slack rejected the message: ${response.status} ${await response.text()}`);
+      }
+    })
+    .catch(error => {
+      console.error(error);
+      process.exit(1);
     });
-  });
-
-  req.on('error', e => {
-    console.error(e);
-  });
-
-  req.write(sampleData);
-  req.end();
 }
