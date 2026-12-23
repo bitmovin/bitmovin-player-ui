@@ -37,8 +37,8 @@ describe('Vtt Utils', () => {
 
       VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-      expect(spyCss).toHaveBeenCalledTimes(10);
-      expect(spyCss).toHaveBeenNthCalledWith(8, 'text-align', 'left');
+      expect(spyCss).toHaveBeenCalledTimes(9);
+      expect(spyCss).toHaveBeenNthCalledWith(7, 'text-align', 'left');
     });
 
     describe('Default Cue Box Styles', () => {
@@ -50,12 +50,11 @@ describe('Vtt Utils', () => {
 
         VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-        expect(spyCss).toHaveBeenCalledTimes(10);
+        expect(spyCss).toHaveBeenCalledTimes(9);
         expect(spyCss).toHaveBeenNthCalledWith(1, 'position', 'absolute');
         expect(spyCss).toHaveBeenNthCalledWith(2, 'overflow-wrap', 'break-word');
-        expect(spyCss).toHaveBeenNthCalledWith(3, 'overflow', 'hidden');
-        expect(spyCss).toHaveBeenNthCalledWith(4, 'flex-flow', 'column');
-        expect(spyCss).toHaveBeenNthCalledWith(5, 'display', 'inline-flex');
+        expect(spyCss).toHaveBeenNthCalledWith(3, 'flex-flow', 'column');
+        expect(spyCss).toHaveBeenNthCalledWith(4, 'display', 'inline-flex');
       });
 
       it('should set default cue box css properties with region', () => {
@@ -83,8 +82,8 @@ describe('Vtt Utils', () => {
 
           VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-          expect(spyCss).toHaveBeenCalledTimes(10);
-          expect(spyCss).toHaveBeenNthCalledWith(6, 'writing-mode', 'horizontal-tb');
+          expect(spyCss).toHaveBeenCalledTimes(9);
+          expect(spyCss).toHaveBeenNthCalledWith(5, 'writing-mode', 'horizontal-tb');
         });
 
         describe('Line Positioning', () => {
@@ -96,7 +95,7 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenCalledTimes(9);
           });
 
           it('should set percentage line positioning', () => {
@@ -110,8 +109,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'top', '50%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'top', '50%');
           });
 
           it('should set percentage line positioning for absolute value', () => {
@@ -125,8 +124,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'top', '50%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'top', '50%');
           });
 
           it('should set positive line positioning', () => {
@@ -140,8 +139,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'top', '19.047619047619047%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'top', '19.047619047619047%');
           });
 
           it('should set negative line positioning', () => {
@@ -155,8 +154,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'top', '80.95238095238095%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'top', '80.95238095238095%');
           });
 
           describe('Line Alignment', () => {
@@ -172,7 +171,7 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(11);
+              expect(spyCss).toHaveBeenCalledTimes(10);
             });
 
             it('should do center line alignment', () => {
@@ -187,8 +186,8 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(12);
-              expect(spyCss).toHaveBeenNthCalledWith(9, 'transform', 'translateY(-50%)');
+              expect(spyCss).toHaveBeenCalledTimes(11);
+              expect(spyCss).toHaveBeenNthCalledWith(8, 'transform', 'translateY(-50%)');
             });
 
             it('should do end line alignment', () => {
@@ -203,8 +202,8 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(11);
-              expect(spyCss).toHaveBeenNthCalledWith(8, 'bottom', '50%');
+              expect(spyCss).toHaveBeenCalledTimes(10);
+              expect(spyCss).toHaveBeenNthCalledWith(7, 'bottom', '50%');
             });
           });
         });
@@ -219,9 +218,9 @@ describe('Vtt Utils', () => {
 
           VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-          expect(spyCss).toHaveBeenCalledTimes(11);
-          expect(spyCss).toHaveBeenNthCalledWith(6, 'writing-mode', 'vertical-lr');
-          expect(spyCss).toHaveBeenNthCalledWith(8, 'left', '0');
+          expect(spyCss).toHaveBeenCalledTimes(10);
+          expect(spyCss).toHaveBeenNthCalledWith(5, 'writing-mode', 'vertical-lr');
+          expect(spyCss).toHaveBeenNthCalledWith(7, 'left', '0');
         });
 
         describe('Line positioning', () => {
@@ -233,7 +232,7 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
+            expect(spyCss).toHaveBeenCalledTimes(10);
           });
 
           it('should set percentage line positioning', () => {
@@ -248,8 +247,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'left', '50%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'left', '50%');
           });
 
           it('should set positive line positioning', () => {
@@ -264,8 +263,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'left', '19.047619047619047%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'left', '19.047619047619047%');
           });
 
           it('should set negative line positioning', () => {
@@ -280,8 +279,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'left', '80.95238095238095%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'left', '80.95238095238095%');
           });
 
           describe('Line alignment', () => {
@@ -298,7 +297,7 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(11);
+              expect(spyCss).toHaveBeenCalledTimes(10);
             });
 
             it('should do center line alignment', () => {
@@ -314,8 +313,8 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(12);
-              expect(spyCss).toHaveBeenNthCalledWith(9, 'transform', 'translateX(-50%)');
+              expect(spyCss).toHaveBeenCalledTimes(11);
+              expect(spyCss).toHaveBeenNthCalledWith(8, 'transform', 'translateX(-50%)');
             });
 
             it('should do end line alignment', () => {
@@ -331,8 +330,8 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(11);
-              expect(spyCss).toHaveBeenNthCalledWith(8, 'right', '50%');
+              expect(spyCss).toHaveBeenCalledTimes(10);
+              expect(spyCss).toHaveBeenNthCalledWith(7, 'right', '50%');
             });
           });
         });
@@ -347,9 +346,9 @@ describe('Vtt Utils', () => {
 
           VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-          expect(spyCss).toHaveBeenCalledTimes(11);
-          expect(spyCss).toHaveBeenNthCalledWith(6, 'writing-mode', 'vertical-rl');
-          expect(spyCss).toHaveBeenNthCalledWith(8, 'right', '0');
+          expect(spyCss).toHaveBeenCalledTimes(10);
+          expect(spyCss).toHaveBeenNthCalledWith(5, 'writing-mode', 'vertical-rl');
+          expect(spyCss).toHaveBeenNthCalledWith(7, 'right', '0');
         });
 
         describe('Line positioning', () => {
@@ -361,7 +360,7 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
+            expect(spyCss).toHaveBeenCalledTimes(10);
           });
 
           it('should set percentage line positioning', () => {
@@ -376,8 +375,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'right', '50%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'right', '50%');
           });
 
           it('should set positive line positioning', () => {
@@ -392,8 +391,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'right', '19.047619047619047%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'right', '19.047619047619047%');
           });
 
           it('should set negative line positioning', () => {
@@ -408,8 +407,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(8, 'right', '80.95238095238095%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(7, 'right', '80.95238095238095%');
           });
 
           describe('Line alignment', () => {
@@ -426,7 +425,7 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(11);
+              expect(spyCss).toHaveBeenCalledTimes(10);
             });
 
             it('should do center line alignment', () => {
@@ -442,8 +441,8 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(12);
-              expect(spyCss).toHaveBeenNthCalledWith(9, 'transform', 'translateX(50%)');
+              expect(spyCss).toHaveBeenCalledTimes(11);
+              expect(spyCss).toHaveBeenNthCalledWith(8, 'transform', 'translateX(50%)');
             });
 
             it('should do end line alignment', () => {
@@ -459,8 +458,8 @@ describe('Vtt Utils', () => {
 
               VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-              expect(spyCss).toHaveBeenCalledTimes(11);
-              expect(spyCss).toHaveBeenNthCalledWith(8, 'left', '50%');
+              expect(spyCss).toHaveBeenCalledTimes(10);
+              expect(spyCss).toHaveBeenNthCalledWith(7, 'left', '50%');
             });
           });
         });
@@ -477,8 +476,8 @@ describe('Vtt Utils', () => {
 
           VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-          expect(spyCss).toHaveBeenCalledTimes(10);
-          expect(spyCss).toHaveBeenNthCalledWith(9, 'width', '100%');
+          expect(spyCss).toHaveBeenCalledTimes(9);
+          expect(spyCss).toHaveBeenNthCalledWith(8, 'width', '100%');
         });
 
         describe('Position Align', () => {
@@ -490,8 +489,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(10);
-            expect(spyCss).toHaveBeenNthCalledWith(10, 'left', '0');
+            expect(spyCss).toHaveBeenCalledTimes(9);
+            expect(spyCss).toHaveBeenNthCalledWith(9, 'left', '0');
           });
 
           it('should set position', () => {
@@ -502,8 +501,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(10, 'left', '50%');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(9, 'left', '50%');
           });
 
           it('should set left position align', () => {
@@ -517,9 +516,9 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(12);
-            expect(spyCss).toHaveBeenNthCalledWith(10, 'left', '30%');
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'right', 'auto');
+            expect(spyCss).toHaveBeenCalledTimes(11);
+            expect(spyCss).toHaveBeenNthCalledWith(9, 'left', '30%');
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'right', 'auto');
           });
 
           it('should set center position align', () => {
@@ -533,9 +532,9 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(12);
-            expect(spyCss).toHaveBeenNthCalledWith(10, 'left', '-20%');
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'right', 'auto');
+            expect(spyCss).toHaveBeenCalledTimes(11);
+            expect(spyCss).toHaveBeenNthCalledWith(9, 'left', '-20%');
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'right', 'auto');
           });
 
           it('should set right position align', () => {
@@ -549,9 +548,9 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(12);
-            expect(spyCss).toHaveBeenNthCalledWith(10, 'left', 'auto');
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'right', '70%');
+            expect(spyCss).toHaveBeenCalledTimes(11);
+            expect(spyCss).toHaveBeenNthCalledWith(9, 'left', 'auto');
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'right', '70%');
           });
         });
       });
@@ -565,8 +564,8 @@ describe('Vtt Utils', () => {
 
           VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-          expect(spyCss).toHaveBeenCalledTimes(11);
-          expect(spyCss).toHaveBeenNthCalledWith(10, 'height', '100%');
+          expect(spyCss).toHaveBeenCalledTimes(10);
+          expect(spyCss).toHaveBeenNthCalledWith(9, 'height', '100%');
         });
 
         describe('Position Align', () => {
@@ -578,8 +577,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(11);
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'top', '0');
+            expect(spyCss).toHaveBeenCalledTimes(10);
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'top', '0');
           });
 
           it('should set position', () => {
@@ -593,8 +592,8 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(12);
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'top', '50%');
+            expect(spyCss).toHaveBeenCalledTimes(11);
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'top', '50%');
           });
 
           it('should set left position align', () => {
@@ -609,9 +608,9 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(13);
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'top', '30%');
-            expect(spyCss).toHaveBeenNthCalledWith(12, 'bottom', 'auto');
+            expect(spyCss).toHaveBeenCalledTimes(12);
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'top', '30%');
+            expect(spyCss).toHaveBeenNthCalledWith(11, 'bottom', 'auto');
           });
 
           it('should set center position align', () => {
@@ -626,9 +625,9 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(13);
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'top', '-20%');
-            expect(spyCss).toHaveBeenNthCalledWith(12, 'bottom', 'auto');
+            expect(spyCss).toHaveBeenCalledTimes(12);
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'top', '-20%');
+            expect(spyCss).toHaveBeenNthCalledWith(11, 'bottom', 'auto');
           });
 
           it('should set right position align', () => {
@@ -643,9 +642,9 @@ describe('Vtt Utils', () => {
 
             VttUtils.setVttCueBoxStyles(mockRegionContainer, subtitleOverLaySize);
 
-            expect(spyCss).toHaveBeenCalledTimes(13);
-            expect(spyCss).toHaveBeenNthCalledWith(11, 'top', 'auto');
-            expect(spyCss).toHaveBeenNthCalledWith(12, 'bottom', '70%');
+            expect(spyCss).toHaveBeenCalledTimes(12);
+            expect(spyCss).toHaveBeenNthCalledWith(10, 'top', 'auto');
+            expect(spyCss).toHaveBeenNthCalledWith(11, 'bottom', '70%');
           });
         });
       });
