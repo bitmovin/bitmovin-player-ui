@@ -43,7 +43,6 @@ const setDefaultVttStyles = (cueContainerDom: DOM, vtt: VTTProperties) => {
   } else {
     cueContainerDom.css('position', 'absolute');
     cueContainerDom.css('overflow-wrap', 'break-word');
-    cueContainerDom.css('overflow', 'hidden');
     cueContainerDom.css('flex-flow', 'column');
   }
   cueContainerDom.css('display', 'inline-flex');

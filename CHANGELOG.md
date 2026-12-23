@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Descenders of characters such as `g`, `p` and `q` being cut off in WebVTT subtitles. The subtitle background now also covers them, for every font and font size of the subtitle settings. Lines of a WebVTT subtitle are slightly further apart as a result.
+
 ## [4.26.0] - 2026-12-17
 
 ### Added

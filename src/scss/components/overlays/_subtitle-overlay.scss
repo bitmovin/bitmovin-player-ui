@@ -65,6 +65,13 @@
       }
     }
 
+    // The UI's `line-height: 1` makes a line box shorter than the glyphs of most fonts, so descenders stick out of
+    // the cue box and its background. `normal` follows the metrics of whichever font is used, including the ones
+    // from the subtitle settings. WebVTT regions are left out because their height is a fixed number of lines.
+    .#{$prefix}-subtitle-vtt-cue-container {
+      line-height: normal;
+    }
+
     .#{$prefix}-ui-subtitle-label {
       @include text-border($subtitle-text-border-color);
 
